@@ -40,6 +40,7 @@ import {
   Bot,
   Flame,
 } from "lucide-react";
+import { usePlatform } from "@/components/PlatformContext";
 
 interface MemberItem {
   userId: string;
@@ -102,6 +103,7 @@ export default function SettingsPage() {
   const params = useParams();
   const router = useRouter();
   const projectId = (params?.projectId as string) || "";
+  const { dashboardHref } = usePlatform();
   
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -460,7 +462,7 @@ export default function SettingsPage() {
         setDeleteError(data.error || "Failed to delete project");
         setDeleting(false);
       } else {
-        window.location.href = "/projects";
+        window.location.href = dashboardHref("/projects");
       }
     } catch (err: any) {
       setDeleteError(err.message || "Network error");
@@ -518,7 +520,7 @@ export default function SettingsPage() {
           You do not have administrative permissions to view or edit property settings for this workspace.
         </p>
         <Link
-          href="/projects"
+          href={dashboardHref("/projects")}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs"
         >
           <ArrowLeft size={14} />
@@ -549,7 +551,7 @@ export default function SettingsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
         <div className="flex items-center gap-3">
           <Link
-            href="/projects"
+            href={dashboardHref("/projects")}
             className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 hover:text-white transition"
             title="Back to Properties"
           >
@@ -582,7 +584,7 @@ export default function SettingsPage() {
           </button>
 
           <Link
-            href={`/`}
+            href={dashboardHref("/")}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold shadow-md shadow-cyan-500/20 transition cursor-pointer"
           >
             <span>Analytics Dashboard</span>
@@ -836,7 +838,7 @@ export default function SettingsPage() {
                           className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-cyan-400 to-indigo-500 hover:from-amber-300 hover:to-cyan-300 text-slate-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition cursor-pointer flex items-center gap-1.5"
                         >
                           <Zap className="w-3.5 h-3.5 fill-current" />
-                          <span>{switchingPlan ? "Activating..." : "Upgrade to Pro ($19/mo)"}</span>
+                          <span>{switchingPlan ? "Activating..." : "Upgrade to Pro ($19/mo • 250k)"}</span>
                         </button>
                       )}
                     </div>
@@ -1006,7 +1008,7 @@ export default function SettingsPage() {
                       </div>
 
                       <Link
-                        href={`/projects/${projectId}/install`}
+                        href={dashboardHref(`/projects/${projectId}/install`)}
                         className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-cyan-300 transition"
                         title="View Web Tag"
                       >
@@ -1239,7 +1241,7 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-300">Website Installation Tag (HTML / CDN)</span>
                   <Link
-                    href={`/projects/${projectId}/install`}
+                    href={dashboardHref(`/projects/${projectId}/install`)}
                     className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1"
                   >
                     <span>View all frameworks (Next.js, React, cURL)</span>

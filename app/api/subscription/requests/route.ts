@@ -28,15 +28,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing planId" }, { status: 400 });
     }
 
+    const legacyAliasMap: Record<string, string> = {
+      "pro-monthly": "pro-250k-monthly",
+      "pro-annual": "pro-250k-annual",
+    };
+    const resolvedPlanId = legacyAliasMap[planId] || planId;
+
     await seedSubscriptionPlansIfEmpty();
-    const plan = await (SubscriptionPlan as any).findOne({ planId, isActive: true });
+    const plan = await (SubscriptionPlan as any).findOne({ planId: resolvedPlanId, isActive: true });
     if (!plan) {
       return NextResponse.json({ error: "Invalid or inactive subscription plan" }, { status: 400 });
     }
 
-    // 1. Check if user already has an active subscription for this plan
+    // 1. Check if user already has an active subscription for the exact same plan
     const activeSub = await getUserActiveSubscription(user._id);
-    if (activeSub && activeSub.planTier === plan.tier) {
+    if (activeSub && activeSub.planId === plan.planId) {
       return NextResponse.json(
         {
           error: `You already have an active ${plan.name} subscription expiring on ${new Date(
@@ -63,7 +69,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Create new SubscriptionRequest with server-verified price
+    // 3. Create new SubscriptionRequest with server-verified price & volume quota
     const newRequest = await (SubscriptionRequest as any).create({
       userId: user._id,
       userEmail: user.email,
@@ -72,7 +78,10 @@ export async function POST(req: NextRequest) {
       planName: plan.name,
       tier: plan.tier,
       billingInterval: plan.billingInterval,
+      volumeTier: plan.volumeTier || null,
+      monthlyEventsPerProject: plan.monthlyEventsPerProject || null,
       price: plan.price, // Server verified, never frontend trusting
+      currency: plan.currency || "USD",
       status: "requested",
       message: (message || "").toString().slice(0, 1000).trim(),
     });

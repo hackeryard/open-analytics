@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Radio, ArrowRight, Laptop, Smartphone, Tablet, Globe } from "lucide-react";
 import { PageViewItem, timeAgo } from "@/lib/analyticsTypes";
 import { getFullCountryName } from "@/lib/countries";
+import { usePlatform } from "@/components/PlatformContext";
 
 export default function LiveStreamWidget({
   pageviews,
@@ -13,6 +14,7 @@ export default function LiveStreamWidget({
   pageviews?: PageViewItem[];
   liveVisitors: number;
 }) {
+  const { dashboardHref } = usePlatform();
   const safePvs = pageviews || [];
 
   return (
@@ -26,7 +28,7 @@ export default function LiveStreamWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Live Telemetry Stream</h3>
           </div>
           <Link
-            href="/live-feed"
+            href={dashboardHref("/live-feed")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>Live Feed</span>

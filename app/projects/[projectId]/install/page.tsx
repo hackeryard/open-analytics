@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePlatform } from "@/components/PlatformContext";
 import { useParams } from "next/navigation";
 import {
   Copy,
@@ -54,6 +55,8 @@ export default function InstallPage() {
   const [accessDenied, setAccessDenied] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [measurementId, setMeasurementId] = useState("");
+  const { dashboardHref } = usePlatform();
+  const dashboardHome = dashboardHref("/");
 
   useEffect(() => {
     fetch(`/api/projects/${projectId}`)
@@ -479,7 +482,7 @@ if (typeof window !== "undefined" && window.OpenAnalytics) {
           </p>
           <div className="pt-2">
             <Link
-              href="/"
+              href={dashboardHome}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-medium transition-colors"
             >
               <ArrowLeft size={14} />
@@ -497,7 +500,7 @@ if (typeof window !== "undefined" && window.OpenAnalytics) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-6">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href={dashboardHome}
             className="p-2.5 rounded-xl bg-[#111218] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-400 hover:text-white transition-colors shadow-xs"
           >
             <ArrowLeft size={18} />
@@ -530,14 +533,14 @@ if (typeof window !== "undefined" && window.OpenAnalytics) {
 
         <div className="flex items-center gap-2">
           <Link
-            href={`/projects/${projectId}/settings`}
+            href={dashboardHref(`/projects/${projectId}/settings`)}
             className="flex items-center gap-2 px-3.5 py-2 bg-[#111218] hover:bg-white/[0.06] border border-white/[0.08] text-zinc-300 hover:text-white text-xs font-medium rounded-lg transition-colors shadow-xs"
           >
             <Settings size={14} className="text-zinc-400" />
             <span>Project Settings</span>
           </Link>
           <Link
-            href="/"
+            href={dashboardHome}
             className="flex items-center gap-2 px-4 py-2 bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-medium rounded-lg transition-colors shadow-xs"
           >
             <BarChart3 size={15} />
@@ -564,7 +567,7 @@ if (typeof window !== "undefined" && window.OpenAnalytics) {
             </div>
           </div>
           <Link
-            href={`/projects/${projectId}/settings`}
+            href={dashboardHref(`/projects/${projectId}/settings`)}
             className="px-3.5 py-2 rounded-lg bg-[#181922] hover:bg-white/[0.06] border border-white/[0.08] text-white text-xs font-medium transition-colors shrink-0 inline-flex items-center gap-1.5"
           >
             Configure Domains

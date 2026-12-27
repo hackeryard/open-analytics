@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { AnalyticsData, PageViewItem } from "@/lib/analyticsTypes";
-import { isDashboardClient } from "@/lib/subdomain";
+import { isDashboardClient, getDashboardPath } from "@/lib/subdomain";
 import { getMaxAllowedProjects, getUserEffectivePlan, isUserPlanExpired, isPlanActive } from "@/lib/planLimits";
 import {
   BrowserNotificationPermission,
@@ -167,6 +167,8 @@ interface PlatformContextType {
   updateUserPlan: (plan: "free" | "pro" | "enterprise", billingCycle?: "monthly" | "annual", extraProjects?: number) => Promise<boolean>;
   handleLogout: () => Promise<void>;
   isDashboard: boolean;
+  dashboardPrefix: string;
+  dashboardHref: (path: string) => string;
 
   // Notification & Alert Center
   notifications: NotificationItem[];
@@ -200,15 +202,23 @@ const PlatformContext = createContext<PlatformContextType | undefined>(undefined
 export function PlatformProvider({
   children,
   initialIsDashboard = false,
+  initialDashboardPrefix = "",
 }: {
   children: React.ReactNode;
   initialIsDashboard?: boolean;
+  initialDashboardPrefix?: string;
 }) {
   const [isDashboard, setIsDashboard] = useState<boolean>(initialIsDashboard);
+  const [dashboardPrefix] = useState<string>(initialDashboardPrefix);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
 
   const pathname = usePathname();
+
+  const dashboardHref = useCallback(
+    (path: string) => getDashboardPath(path, dashboardPrefix),
+    [dashboardPrefix]
+  );
 
   useEffect(() => {
     setIsDashboard(isDashboardClient());
@@ -456,7 +466,9 @@ export function PlatformProvider({
   }, []);
 
   useEffect(() => {
-    checkAuth();
+    if (isDashboard) {
+      checkAuth();
+    }
 
     // Restore saved time range if exists
     if (typeof window !== "undefined") {
@@ -466,7 +478,7 @@ export function PlatformProvider({
         setPvTimeRange(savedRange);
       }
     }
-  }, [checkAuth]);
+  }, [isDashboard, checkAuth]);
 
   // Select Active Project handler
   const selectActiveProject = useCallback(
@@ -600,11 +612,12 @@ export function PlatformProvider({
     [activeProjectId, pvPage, pvLimit, pvUserType, pvQuery, pvSort, pvTimeRange, pvDevice, pvVitals]
   );
 
-  // Auto-fetch on project or time range change
+  // Auto-fetch on project or time range change (only when inside dashboard)
   useEffect(() => {
+    if (!isDashboard || !activeProjectId) return;
     fetchData(timeRange, activeProjectId);
     fetchPaginatedPageviews(1, pvLimit, pvUserType, pvQuery, pvSort, timeRange, activeProjectId);
-  }, [activeProjectId, timeRange, fetchData, fetchPaginatedPageviews, pvLimit, pvUserType, pvQuery, pvSort, pvVitals]);
+  }, [isDashboard, activeProjectId, timeRange, fetchData, fetchPaginatedPageviews, pvLimit, pvUserType, pvQuery, pvSort, pvVitals]);
 
   // Project creation
   const handleCreateProject = async (name: string, domains: string): Promise<{ success: boolean; error?: string }> => {
@@ -1014,40 +1027,40 @@ export function PlatformProvider({
 
   // Background alert polling every 45s so desktop notifications trigger even on background tabs
   useEffect(() => {
-    if (!activeProjectId) return;
+    if (!isDashboard || !activeProjectId) return;
     const interval = setInterval(() => {
       fetchNotifications(activeProjectId);
     }, 45000);
     return () => clearInterval(interval);
-  }, [activeProjectId, fetchNotifications]);
+  }, [isDashboard, activeProjectId, fetchNotifications]);
 
   // Background analytics polling every 30s — keeps aggregate stats and active user count fresh
   // even when the user is not actively interacting with the dashboard
   useEffect(() => {
-    if (!activeProjectId) return;
+    if (!isDashboard || !activeProjectId) return;
     const interval = setInterval(() => {
       fetchData(timeRange, activeProjectId);
     }, 30000);
     return () => clearInterval(interval);
-  }, [activeProjectId, timeRange, fetchData]);
+  }, [isDashboard, activeProjectId, timeRange, fetchData]);
 
   // Live pageview stream polling every 10s — only when live stream is active and on page 1
   // This is what makes new events appear in the live feed without a manual refresh
   useEffect(() => {
-    if (!activeProjectId || !liveStreamActive || pvPage !== 1) return;
+    if (!isDashboard || !activeProjectId || !liveStreamActive || pvPage !== 1) return;
     const interval = setInterval(() => {
       fetchPaginatedPageviews(1, pvLimit, pvUserType, pvQuery, pvSort, pvTimeRange, activeProjectId);
     }, 10000);
     return () => clearInterval(interval);
-  }, [activeProjectId, liveStreamActive, pvPage, pvLimit, pvUserType, pvQuery, pvSort, pvTimeRange, fetchPaginatedPageviews]);
+  }, [isDashboard, activeProjectId, liveStreamActive, pvPage, pvLimit, pvUserType, pvQuery, pvSort, pvTimeRange, fetchPaginatedPageviews]);
 
   useEffect(() => {
-    if (activeProjectId) {
+    if (isDashboard && activeProjectId) {
       initialNotificationFetchDone.current = false;
       knownNotificationIds.current.clear();
       fetchNotifications(activeProjectId);
     }
-  }, [activeProjectId, fetchNotifications]);
+  }, [isDashboard, activeProjectId, fetchNotifications]);
 
   return (
     <PlatformContext.Provider
@@ -1110,6 +1123,8 @@ export function PlatformProvider({
         updateUserPlan,
         handleLogout,
         isDashboard,
+        dashboardPrefix,
+        dashboardHref,
         notifications,
         unreadNotificationsCount,
         criticalNotificationsCount,

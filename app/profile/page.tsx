@@ -23,7 +23,7 @@ import { usePlatform } from "@/components/PlatformContext";
 import PlatformHeader from "@/components/PlatformHeader";
 
 export default function ProfilePage() {
-  const { currentUser, handleLogout, projects } = usePlatform();
+  const { currentUser, handleLogout, projects, dashboardHref } = usePlatform();
   const [name, setName] = useState(currentUser?.name || "");
   const [saved, setSaved] = useState(false);
 
@@ -61,7 +61,7 @@ export default function ProfilePage() {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/billing"
+              href={dashboardHref("/billing")}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-cyan-400 to-indigo-500 hover:from-amber-300 hover:to-cyan-300 text-slate-950 text-xs font-bold transition shadow-md flex items-center gap-1.5"
             >
               <CreditCard size={14} />
@@ -143,7 +143,7 @@ export default function ProfilePage() {
             </p>
           </div>
           <Link
-            href="/projects"
+            href={dashboardHref("/projects")}
             className="text-xs text-cyan-400 hover:text-cyan-300 font-bold flex items-center gap-1 transition"
           >
             <span>Manage All</span>
@@ -172,7 +172,7 @@ export default function ProfilePage() {
 
                 <div className="flex items-center gap-2">
                   <Link
-                    href={`/projects/${p.projectId}/settings`}
+                    href={dashboardHref(`/projects/${p.projectId}/settings`)}
                     className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-semibold text-slate-300 transition"
                   >
                     Settings

@@ -9,6 +9,8 @@ import {
   isPlanActive,
   PLAN_LIMITS,
   SubscriptionPlan,
+  getProVolumeTier,
+  getEffectiveMonthlyEventsLimit,
 } from "@/lib/planLimits";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +35,10 @@ export async function GET(req: NextRequest) {
     const effectivePlan = getUserEffectivePlan(dbUser);
     const maxProjects = getMaxAllowedProjects(dbUser);
     const planActive = isPlanActive(dbUser);
-    const limits = PLAN_LIMITS[effectivePlan];
+    const limits = {
+      ...PLAN_LIMITS[effectivePlan],
+      monthlyEventsPerProject: getEffectiveMonthlyEventsLimit(dbUser),
+    };
 
     let daysUntilExpiry: number | null = null;
     if (dbUser.planExpiresAt) {
@@ -48,6 +53,8 @@ export async function GET(req: NextRequest) {
       planExpiresAt: dbUser.planExpiresAt || null,
       daysUntilExpiry,
       billingCycle: dbUser.billingCycle || "monthly",
+      proVolumeTier: dbUser.proVolumeTier || "250k",
+      monthlyEventsLimit: getEffectiveMonthlyEventsLimit(dbUser),
       extraProjectsAllowed: dbUser.extraProjectsAllowed || 0,
       subscriptionStatus: dbUser.subscriptionStatus || "active",
       lockedActiveProjectId: dbUser.lockedActiveProjectId || "",
@@ -80,6 +87,7 @@ export async function PATCH(req: NextRequest) {
     const {
       plan,
       billingCycle = "monthly",
+      volumeTier = "250k",
       extraProjects = 0,
       durationDays,
     } = body;
@@ -101,6 +109,8 @@ export async function PATCH(req: NextRequest) {
       dbUser.planExpiresAt = null;
       dbUser.subscriptionStatus = "active";
       dbUser.extraProjectsAllowed = 0;
+      dbUser.proVolumeTier = "250k";
+      dbUser.monthlyEventsLimit = null;
     } else {
       // Set expiration based on duration or billingCycle
       const days = durationDays || (billingCycle === "annual" ? 365 : 30);
@@ -108,6 +118,13 @@ export async function PATCH(req: NextRequest) {
       expires.setDate(expires.getDate() + days);
       dbUser.planExpiresAt = expires;
       dbUser.billingCycle = billingCycle;
+      if (newPlan === "pro") {
+        const tier = getProVolumeTier(volumeTier);
+        dbUser.proVolumeTier = tier.key;
+        dbUser.monthlyEventsLimit = tier.eventsCount;
+      } else {
+        dbUser.monthlyEventsLimit = PLAN_LIMITS.enterprise.monthlyEventsPerProject;
+      }
       dbUser.subscriptionStatus = "active";
       // UPGRADE UNLOCKS: Clear locked active project and reactivate all owned projects
       dbUser.lockedActiveProjectId = "";
@@ -139,6 +156,8 @@ export async function PATCH(req: NextRequest) {
         effectivePlan,
         planExpiresAt: dbUser.planExpiresAt,
         billingCycle: dbUser.billingCycle,
+        proVolumeTier: dbUser.proVolumeTier || "250k",
+        monthlyEventsLimit: getEffectiveMonthlyEventsLimit(dbUser),
         extraProjectsAllowed: dbUser.extraProjectsAllowed,
       },
       usage: {
@@ -146,7 +165,10 @@ export async function PATCH(req: NextRequest) {
         maxProjects,
         canCreateProject: ownedProjectsCount < maxProjects,
       },
-      limits: PLAN_LIMITS[effectivePlan],
+      limits: {
+        ...PLAN_LIMITS[effectivePlan],
+        monthlyEventsPerProject: getEffectiveMonthlyEventsLimit(dbUser),
+      },
     });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

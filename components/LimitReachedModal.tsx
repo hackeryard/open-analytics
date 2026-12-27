@@ -20,7 +20,7 @@ interface LimitReachedModalProps {
 }
 
 export default function LimitReachedModal({ isOpen, onClose }: LimitReachedModalProps) {
-  const { currentUser, ownedProjectsCount, maxAllowedProjects, canCreateProject } = usePlatform();
+  const { currentUser, ownedProjectsCount, maxAllowedProjects, canCreateProject, dashboardHref } = usePlatform();
 
   if (!isOpen) return null;
 
@@ -132,7 +132,7 @@ export default function LimitReachedModal({ isOpen, onClose }: LimitReachedModal
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
           <Link
-            href="/billing"
+            href={dashboardHref("/billing")}
             onClick={onClose}
             className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:via-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition cursor-pointer"
           >

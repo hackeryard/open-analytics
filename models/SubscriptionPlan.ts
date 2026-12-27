@@ -6,9 +6,10 @@ export interface ISubscriptionPlan extends Document {
   slug: string;
   tier: "free" | "pro" | "enterprise";
   description: string;
-  price: number; // in INR
+  price: number; // in currency units (USD)
   currency: string;
   billingInterval: "monthly" | "annual";
+  volumeTier?: string | null;
   features: string[];
   maxProjects: number;
   monthlyEventsPerProject: number;
@@ -57,8 +58,12 @@ const SubscriptionPlanSchema = new Schema<ISubscriptionPlan>(
     },
     currency: {
       type: String,
-      default: "INR",
+      default: "USD",
       uppercase: true,
+    },
+    volumeTier: {
+      type: String,
+      default: null,
     },
     billingInterval: {
       type: String,

@@ -60,6 +60,15 @@ const UserSchema = new mongoose.Schema(
       enum: ["monthly", "annual"],
       default: "monthly",
     },
+    proVolumeTier: {
+      type: String,
+      enum: ["100k", "250k", "500k", "1m", "2.5m"],
+      default: "250k",
+    },
+    monthlyEventsLimit: {
+      type: Number,
+      default: null,
+    },
     extraProjectsAllowed: {
       type: Number,
       default: 0,

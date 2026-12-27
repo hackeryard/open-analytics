@@ -44,7 +44,7 @@ interface TopPageItem {
 type FilterCategory = "all" | "high_traffic" | "high_dwell" | "deep_scroll" | "quick_exit";
 
 export default function PagesSection({ data: propData }: { data?: AnalyticsData }) {
-  const { data: platformData, setPvQuery, activeProject } = usePlatform();
+  const { data: platformData, setPvQuery, activeProject, dashboardHref } = usePlatform();
   const data = propData || platformData;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -812,7 +812,7 @@ export default function PagesSection({ data: propData }: { data?: AnalyticsData 
             {/* Modal Footer */}
             <div className="p-4 border-t border-white/[0.08] bg-[#0e0f15] flex items-center justify-between gap-2">
               <Link
-                href="/live-feed"
+                href={dashboardHref("/live-feed")}
                 onClick={() => {
                   setPvQuery(selectedPage.pathname);
                   setSelectedPage(null);

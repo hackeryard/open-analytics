@@ -33,6 +33,7 @@ export default function ActiveProjectSelectionModal({
     selectActiveProject,
     isPlanExpired,
     dismissActiveProjectModal,
+    dashboardHref,
   } = usePlatform();
 
   const handleClose = () => {
@@ -225,7 +226,7 @@ export default function ActiveProjectSelectionModal({
           )}
 
           <Link
-            href="/billing"
+            href={dashboardHref("/billing")}
             onClick={handleClose}
             className="w-full sm:w-auto py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs shadow-md shadow-cyan-500/20 flex items-center justify-center gap-1.5 transition cursor-pointer"
           >

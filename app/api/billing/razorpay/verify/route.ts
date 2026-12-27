@@ -7,7 +7,14 @@ import {
   verifyRazorpayPaymentSignature,
   getRazorpayKeys,
 } from "@/lib/razorpay";
-import { getUserEffectivePlan, getMaxAllowedProjects, PLAN_LIMITS } from "@/lib/planLimits";
+import {
+  getUserEffectivePlan,
+  getMaxAllowedProjects,
+  PLAN_LIMITS,
+  getProVolumeTier,
+  ENTERPRISE_PRICING,
+  getEffectiveMonthlyEventsLimit,
+} from "@/lib/planLimits";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +37,7 @@ export async function POST(req: NextRequest) {
       razorpay_signature,
       plan = "pro",
       billingCycle = "monthly",
+      volumeTier = "250k",
     } = body;
 
     if (!razorpay_order_id || !razorpay_payment_id) {
@@ -68,8 +76,14 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + durationDays);
 
+    const resolvedTier = plan === "pro" ? getProVolumeTier(volumeTier) : null;
+    const resolvedMonthlyEvents =
+      plan === "pro" && resolvedTier ? resolvedTier.eventsCount : ENTERPRISE_PRICING.eventsCount;
+
     dbUser.plan = plan;
     dbUser.billingCycle = billingCycle;
+    dbUser.proVolumeTier = resolvedTier ? resolvedTier.key : "250k";
+    dbUser.monthlyEventsLimit = resolvedMonthlyEvents;
     dbUser.planExpiresAt = expiresAt;
     dbUser.subscriptionStatus = "active";
     dbUser.razorpayOrderId = razorpay_order_id;
@@ -90,6 +104,10 @@ export async function POST(req: NextRequest) {
     const ownedProjectsCount = await Project.countDocuments({ ownerId: user._id });
     const effectivePlan = getUserEffectivePlan(dbUser);
     const maxProjects = getMaxAllowedProjects(dbUser);
+    const effectiveLimits = {
+      ...PLAN_LIMITS[effectivePlan],
+      monthlyEventsPerProject: getEffectiveMonthlyEventsLimit(dbUser),
+    };
 
     return NextResponse.json({
       success: true,
@@ -102,6 +120,8 @@ export async function POST(req: NextRequest) {
         effectivePlan,
         planExpiresAt: dbUser.planExpiresAt,
         billingCycle: dbUser.billingCycle,
+        proVolumeTier: dbUser.proVolumeTier,
+        monthlyEventsLimit: dbUser.monthlyEventsLimit,
         subscriptionStatus: dbUser.subscriptionStatus,
       },
       usage: {
@@ -109,7 +129,7 @@ export async function POST(req: NextRequest) {
         maxProjects,
         canCreateProject: ownedProjectsCount < maxProjects,
       },
-      limits: PLAN_LIMITS[effectivePlan],
+      limits: effectiveLimits,
     });
   } catch (err: any) {
     console.error("Payment verification route error:", err);

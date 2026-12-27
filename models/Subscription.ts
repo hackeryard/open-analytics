@@ -7,6 +7,8 @@ export interface ISubscription extends Document {
   planId: string;
   planTier: "free" | "pro" | "enterprise";
   billingCycle: "monthly" | "annual";
+  volumeTier?: string | null;
+  monthlyEventsPerProject?: number | null;
   status: SubscriptionStatus;
   startDate: Date;
   endDate: Date;
@@ -44,6 +46,14 @@ const SubscriptionSchema = new Schema<ISubscription>(
       enum: ["monthly", "annual"],
       required: true,
       default: "monthly",
+    },
+    volumeTier: {
+      type: String,
+      default: null,
+    },
+    monthlyEventsPerProject: {
+      type: Number,
+      default: null,
     },
     status: {
       type: String,

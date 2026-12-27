@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import User from "@/models/User";
 import Project from "@/models/Project";
 import { verifyRazorpayWebhookSignature } from "@/lib/razorpay";
+import { ENTERPRISE_PRICING, getProVolumeTier } from "@/lib/planLimits";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       const userId = notes.userId;
       const plan = notes.plan || "pro";
       const billingCycle = notes.billingCycle || "monthly";
+      const volumeTier = notes.volumeTier || "250k";
 
       if (userId) {
         const dbUser = await (User as any).findById(userId);
@@ -48,8 +50,14 @@ export async function POST(req: NextRequest) {
           const expiresAt = new Date();
           expiresAt.setDate(expiresAt.getDate() + durationDays);
 
+          const resolvedTier = plan === "pro" ? getProVolumeTier(volumeTier) : null;
+          const resolvedMonthlyEvents =
+            plan === "pro" && resolvedTier ? resolvedTier.eventsCount : ENTERPRISE_PRICING.eventsCount;
+
           dbUser.plan = plan;
           dbUser.billingCycle = billingCycle;
+          dbUser.proVolumeTier = resolvedTier ? resolvedTier.key : "250k";
+          dbUser.monthlyEventsLimit = resolvedMonthlyEvents;
           dbUser.planExpiresAt = expiresAt;
           dbUser.subscriptionStatus = "active";
           dbUser.razorpayPaymentId = paymentEntity?.id || dbUser.razorpayPaymentId;

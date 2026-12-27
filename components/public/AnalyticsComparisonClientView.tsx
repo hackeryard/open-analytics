@@ -22,6 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getDashboardUrl } from "@/lib/subdomain";
+import { PRO_VOLUME_TIERS } from "@/lib/planLimits";
 
 interface PlatformData {
   id: string;
@@ -47,8 +48,9 @@ const PLATFORMS: PlatformData[] = [
     pricingType: "volume",
     calculateMonthlyCost: (pv) => {
       if (pv <= 10000) return 0;
-      if (pv <= 250000) return 19;
-      return 49 + Math.ceil((pv - 250000) / 250000) * 20;
+      const tier = PRO_VOLUME_TIERS.find((t) => pv <= t.eventsCount);
+      if (tier) return tier.monthlyPrice;
+      return 99 + Math.ceil((pv - 2500000) / 1000000) * 30;
     },
     scriptSizeKb: 3.2,
     cookieBannersRequired: false,

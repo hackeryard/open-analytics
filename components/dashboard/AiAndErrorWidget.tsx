@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Bot, Bug, ArrowRight, CheckCircle2 } from "lucide-react";
 import { timeAgo } from "@/lib/analyticsTypes";
+import { usePlatform } from "@/components/PlatformContext";
 
 export default function AiAndErrorWidget({
   aiVisibility,
@@ -14,6 +15,7 @@ export default function AiAndErrorWidget({
   errorStats?: any;
   recentErrors?: any[];
 }) {
+  const { dashboardHref } = usePlatform();
   const totalBotHits = aiVisibility?.overview?.totalAiCrawlerHits ?? 0;
   const crawlers = aiVisibility?.aiCrawlers || aiVisibility?.crawlerBreakdown || [];
 
@@ -33,7 +35,7 @@ export default function AiAndErrorWidget({
               <h3 className="text-sm font-bold text-white tracking-tight">AI &amp; AEO Crawler Radar</h3>
             </div>
             <Link
-              href="/ai-visibility"
+              href={dashboardHref("/ai-visibility")}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
             >
               <span>AI Radar</span>
@@ -78,7 +80,7 @@ export default function AiAndErrorWidget({
               <h3 className="text-sm font-bold text-white tracking-tight">Crash &amp; Error Triage</h3>
             </div>
             <Link
-              href="/errors"
+              href={dashboardHref("/errors")}
               className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
             >
               <span>Triage Center</span>

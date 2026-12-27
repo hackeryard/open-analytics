@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Laptop, Smartphone, Tablet, ArrowRight } from "lucide-react";
+import { usePlatform } from "@/components/PlatformContext";
 
 export default function DeviceBreakdownWidget({
   devices,
@@ -11,6 +12,7 @@ export default function DeviceBreakdownWidget({
   devices?: { device: string; count: number; percentage: number }[];
   browsers?: { browser: string; count: number; percentage: number }[];
 }) {
+  const { dashboardHref } = usePlatform();
   const safeDevices = devices || [];
   const safeBrowsers = browsers || [];
 
@@ -36,7 +38,7 @@ export default function DeviceBreakdownWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Devices &amp; Browsers</h3>
           </div>
           <Link
-            href="/devices"
+            href={dashboardHref("/devices")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>Hardware Details</span>

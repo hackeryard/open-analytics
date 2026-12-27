@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Globe, ArrowRight } from "lucide-react";
 import { getFullCountryName } from "@/lib/countries";
+import { usePlatform } from "@/components/PlatformContext";
 
 interface CountryItem {
   country: string;
@@ -20,6 +21,7 @@ export default function GeoWidget({
   countries?: CountryItem[];
   uniqueVisitors: number;
 }) {
+  const { dashboardHref } = usePlatform();
   const safeCountries = countries || [];
   const maxCount = safeCountries.length > 0 ? Math.max(...safeCountries.map((c) => c.count)) : 1;
 
@@ -34,7 +36,7 @@ export default function GeoWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Geographic Distribution</h3>
           </div>
           <Link
-            href="/geo"
+            href={dashboardHref("/geo")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>World Map</span>

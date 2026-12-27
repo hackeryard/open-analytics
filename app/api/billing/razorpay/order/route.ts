@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { getCurrentUser } from "@/lib/auth";
-import { getRazorpayInstance, getRazorpayKeys, RAZORPAY_PLAN_PRICES } from "@/lib/razorpay";
+import { getRazorpayInstance, getRazorpayKeys, getRazorpayPlanConfig } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
 /**
  * POST /api/billing/razorpay/order
- * Creates a Razorpay Order for a subscription plan upgrade.
+ * Creates a Razorpay Order for a subscription plan upgrade in USD.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { plan = "pro", billingCycle = "monthly" } = body;
+    const { plan = "pro", billingCycle = "monthly", volumeTier = "250k" } = body;
 
     if (!["pro", "enterprise"].includes(plan)) {
       return NextResponse.json({ error: "Invalid target subscription plan" }, { status: 400 });
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid billing cycle" }, { status: 400 });
     }
 
-    const planConfig = RAZORPAY_PLAN_PRICES[plan]?.[billingCycle as "monthly" | "annual"];
+    const planConfig = getRazorpayPlanConfig(plan, billingCycle as "monthly" | "annual", volumeTier);
     if (!planConfig) {
       return NextResponse.json({ error: "Plan configuration not found" }, { status: 400 });
     }
@@ -48,6 +48,7 @@ export async function POST(req: NextRequest) {
         isMock: true,
         plan,
         billingCycle,
+        volumeTier: planConfig.volumeTier,
         user: {
           name: user.name,
           email: user.email,
@@ -66,6 +67,8 @@ export async function POST(req: NextRequest) {
         userEmail: user.email,
         plan,
         billingCycle,
+        volumeTier: planConfig.volumeTier || "",
+        monthlyEventsLimit: String(planConfig.monthlyEventsLimit),
       },
     });
 
@@ -78,6 +81,7 @@ export async function POST(req: NextRequest) {
       isMock: false,
       plan,
       billingCycle,
+      volumeTier: planConfig.volumeTier,
       user: {
         name: user.name,
         email: user.email,

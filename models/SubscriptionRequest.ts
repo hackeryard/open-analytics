@@ -16,6 +16,8 @@ export interface ISubscriptionRequest extends Document {
   planName: string;
   tier: "pro" | "enterprise";
   billingInterval: "monthly" | "annual";
+  volumeTier?: string | null;
+  monthlyEventsPerProject?: number | null;
   price: number;
   currency: string;
   status: SubscriptionRequestStatus;
@@ -69,6 +71,14 @@ const SubscriptionRequestSchema = new Schema<ISubscriptionRequest>(
       required: true,
       default: "monthly",
     },
+    volumeTier: {
+      type: String,
+      default: null,
+    },
+    monthlyEventsPerProject: {
+      type: Number,
+      default: null,
+    },
     price: {
       type: Number,
       required: true,
@@ -76,7 +86,7 @@ const SubscriptionRequestSchema = new Schema<ISubscriptionRequest>(
     },
     currency: {
       type: String,
-      default: "INR",
+      default: "USD",
       uppercase: true,
     },
     status: {

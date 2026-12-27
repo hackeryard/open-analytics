@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import PlatformHeader from "@/components/PlatformHeader";
 import { usePlatform } from "@/components/PlatformContext";
+import { formatCurrencyAmount } from "@/lib/planLimits";
 
 interface SubscriptionRequestItem {
   _id: string;
@@ -132,6 +133,7 @@ export default function AdminSubscriptionsPage() {
           body: JSON.stringify({
             requestId: selectedRequest._id,
             amount: Number(actionAmount),
+            currency: selectedRequest.currency || "USD",
             paymentNotes: actionNotes || "Verified manual wire/bank transfer received.",
             providerPaymentId,
           }),
@@ -373,10 +375,10 @@ export default function AdminSubscriptionsPage() {
 
                       <td className="py-3.5 px-3">
                         <div className="font-bold text-white font-mono">
-                          ₹{r.price.toLocaleString()}
+                          {formatCurrencyAmount(r.price, r.currency || "USD")}
                         </div>
                         <div className="text-[10px] text-slate-400 uppercase font-mono">
-                          {r.billingInterval}
+                          {r.billingInterval} • {r.currency || "USD"}
                         </div>
                       </td>
 
@@ -499,7 +501,9 @@ export default function AdminSubscriptionsPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-slate-300">Verified Amount (₹)</label>
+                    <label className="text-xs font-semibold text-slate-300">
+                      Verified Amount ({selectedRequest.currency || "USD"})
+                    </label>
                     <input
                       type="number"
                       value={actionAmount}

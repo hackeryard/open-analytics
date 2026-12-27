@@ -244,6 +244,8 @@ export async function getCurrentUser(req?: Request): Promise<any | null> {
       plan: user.plan || "free",
       planExpiresAt: user.planExpiresAt || null,
       billingCycle: user.billingCycle || "monthly",
+      proVolumeTier: user.proVolumeTier || "250k",
+      monthlyEventsLimit: user.monthlyEventsLimit || null,
       extraProjectsAllowed: user.extraProjectsAllowed || 0,
       subscriptionStatus: user.subscriptionStatus || "active",
       effectivePlan: getUserEffectivePlan(user),
