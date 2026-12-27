@@ -2,6 +2,14 @@
 
 All notable changes to the Open Analytics platform are documented in this file.
 
+## [3.12.1] - 2026-12-27
+
+### Fixed
+- **Cold Serverless Ingestion 500 Errors & MongoDB Socket Recovery (`lib/projectAuth.ts`, `lib/mongodb.ts`, `app/api/v1/collect/route.ts`, `app/api/v1/error/route.ts`, `app/api/v1/identify/route.ts`, `public/open.js`)**:
+  - Explicitly imported `@/models/User` in `lib/projectAuth.ts` so `Project.findOne(...).populate("ownerId")` never throws `MissingSchemaError` on cold Vercel serverless instances after dashboard tabs are closed.
+  - Added a 2.5s ping timeout in `isConnectionAlive()`, exported `resetDBConnection()` and shared `isTransientMongoError()` helper, and tuned connection pool defaults (`minPoolSize: 0`, `maxPoolSize: 5`, shorter connect/socket timeouts) for serverless freeze/thaw resilience.
+  - Wired `resetDBConnection()` + `isTransientMongoError()` recovery across `/v1/collect`, `/v1/error`, and `/v1/identify`, and expanded `open.js` retries to cover `502`/`504` and transient network failures.
+
 ## [3.12.0] - 2026-10-17
 
 ### Added

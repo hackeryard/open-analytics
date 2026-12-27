@@ -1,5 +1,9 @@
 import Project from "@/models/Project";
+import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
+
+// Ensure Mongoose registers the User schema on cold serverless bundles before Project.populate("ownerId")
+void User.modelName;
 
 export interface AuthResult {
   authorized: boolean;

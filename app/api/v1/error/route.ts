@@ -1,5 +1,4 @@
-import { connectDB } from "@/lib/mongodb";
-import mongoose from "mongoose";
+import { connectDB, resetDBConnection, isTransientMongoError } from "@/lib/mongodb";
 import ErrorLog from "@/models/ErrorLog";
 import { authenticateProjectRequest } from "@/lib/projectAuth";
 import { corsJsonResponse, handleCorsPreflight } from "@/lib/cors";
@@ -201,18 +200,10 @@ export async function POST(req: Request) {
 
     return corsJsonResponse({ ok: true, errorId: errorLog._id }, { status: 200 }, req);
   } catch (err: any) {
-    const isMongoError =
-      err.name === "MongooseServerSelectionError" ||
-      err.name === "MongoServerSelectionError" ||
-      err.name === "MongoNetworkError" ||
-      err.name === "MongoNotConnectedError" ||
-      err.message?.includes("buffering timed out") ||
-      err.message?.includes("Client must be connected") ||
-      (mongoose.connection && mongoose.connection.readyState !== 1);
-
-    if (isMongoError) {
-      console.error("Open Analytics error ingestion: MongoDB connection error, attempting reconnect...", err.message);
+    if (isTransientMongoError(err)) {
+      console.error("Open Analytics error ingestion: MongoDB connection error, resetting and reconnecting...", err.message);
       try {
+        await resetDBConnection();
         await connectDB();
         return corsJsonResponse(
           { ok: false, error: "Temporary ingestion delay, please retry", code: "DB_RECONNECTING" },
