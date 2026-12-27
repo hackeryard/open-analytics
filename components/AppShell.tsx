@@ -67,6 +67,7 @@ export default function AppShell({
 }: {
   children: React.ReactNode;
   initialIsDashboard?: boolean;
+  initialDashboardPrefix?: string;
 }) {
   const pathname = usePathname();
   const [isDashboard, setIsDashboard] = useState(initialIsDashboard);
@@ -103,6 +104,7 @@ export default function AppShell({
     handleLogout,
     unreadNotificationsCount,
     criticalNotificationsCount,
+    dashboardHref,
   } = usePlatform();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -208,60 +210,60 @@ export default function AppShell({
     {
       group: "Analytics",
       items: [
-        { href: "/", label: "Overview", icon: LayoutDashboard, exact: true },
-        { href: "/live-feed", label: "Live Telemetry", icon: Radio, live: true },
-        { href: "/notifications", label: "Alerts & Incidents", icon: Bell, badge: unreadNotificationsCount > 0 ? `${unreadNotificationsCount}` : undefined, alert: criticalNotificationsCount > 0 },
+        { href: dashboardHref("/"), label: "Overview", icon: LayoutDashboard, exact: true },
+        { href: dashboardHref("/live-feed"), label: "Live Telemetry", icon: Radio, live: true },
+        { href: dashboardHref("/notifications"), label: "Alerts & Incidents", icon: Bell, badge: unreadNotificationsCount > 0 ? `${unreadNotificationsCount}` : undefined, alert: criticalNotificationsCount > 0 },
       ],
     },
     {
       group: "Product & Audience",
       items: [
-        { href: "/audience", label: "Audience & Loyalty", icon: Users },
-        { href: "/journeys", label: "User Journeys", icon: Share2 },
-        { href: "/pages", label: "Top Pages & Routes", icon: Layers },
-        { href: "/events", label: "Custom Events", icon: Zap, pro: true },
+        { href: dashboardHref("/audience"), label: "Audience & Loyalty", icon: Users },
+        { href: dashboardHref("/journeys"), label: "User Journeys", icon: Share2 },
+        { href: dashboardHref("/pages"), label: "Top Pages & Routes", icon: Layers },
+        { href: dashboardHref("/events"), label: "Custom Events", icon: Zap, pro: true },
         ...(data?.labIntelligence?.overview?.totalStarts || data?.labIntelligence?.overview?.totalCompletions
-          ? [{ href: "/labs", label: "Virtual Labs", icon: BookOpen }]
+          ? [{ href: dashboardHref("/labs"), label: "Virtual Labs", icon: BookOpen }]
           : []),
       ],
     },
     {
       group: "Performance & Quality",
       items: [
-        { href: "/vitals", label: "Web Vitals (RUM)", icon: Activity, pro: true },
-        { href: "/errors", label: "Crash & Errors", icon: Bug, pro: true, badge: (data?.errorStats?.totalErrors || 0) > 0 ? `${data?.errorStats?.totalErrors}` : undefined, alert: (data?.errorStats?.totalErrors || 0) > 0 },
-        { href: "/ux", label: "Behavioral UX", icon: Flame, pro: true },
-        { href: "/devices", label: "Devices & Tech", icon: Laptop },
+        { href: dashboardHref("/vitals"), label: "Web Vitals (RUM)", icon: Activity, pro: true },
+        { href: dashboardHref("/errors"), label: "Crash & Errors", icon: Bug, pro: true, badge: (data?.errorStats?.totalErrors || 0) > 0 ? `${data?.errorStats?.totalErrors}` : undefined, alert: (data?.errorStats?.totalErrors || 0) > 0 },
+        { href: dashboardHref("/ux"), label: "Behavioral UX", icon: Flame, pro: true },
+        { href: dashboardHref("/devices"), label: "Devices & Tech", icon: Laptop },
       ],
     },
     {
       group: "Growth & Radar",
       items: [
-        { href: "/strategies", label: "Growth Strategies", icon: Sparkles, pro: true },
-        { href: "/geo", label: "Audience Geography", icon: Globe },
-        { href: "/acquisition", label: "Acquisition & Sources", icon: Compass },
-        { href: "/seo", label: "SEO & Search", icon: Search },
-        { href: "/ai-visibility", label: "GEO & AI Radar", icon: Bot, pro: true },
+        { href: dashboardHref("/strategies"), label: "Growth Strategies", icon: Sparkles, pro: true },
+        { href: dashboardHref("/geo"), label: "Audience Geography", icon: Globe },
+        { href: dashboardHref("/acquisition"), label: "Acquisition & Sources", icon: Compass },
+        { href: dashboardHref("/seo"), label: "SEO & Search", icon: Search },
+        { href: dashboardHref("/ai-visibility"), label: "GEO & AI Radar", icon: Bot, pro: true },
       ],
     },
     {
       group: "Account & Plans",
       items: [
         {
-          href: "/billing",
+          href: dashboardHref("/billing"),
           label: "Billing & Plans",
           icon: CreditCard,
           badge: currentUser?.plan ? currentUser.plan.toUpperCase() : "FREE",
         },
         {
-          href: "/profile",
+          href: dashboardHref("/profile"),
           label: "Developer Profile",
           icon: User,
         },
         ...(currentUser?.role === "super_admin"
           ? [
               {
-                href: "/admin/subscriptions",
+                href: dashboardHref("/admin/subscriptions"),
                 label: "Subscription Requests",
                 icon: ShieldAlert,
                 badge: "Super Admin",
@@ -273,12 +275,12 @@ export default function AppShell({
     {
       group: "Setup & Integration",
       items: [
-        { href: "/projects", label: "Manage Projects", icon: FolderGit2 },
+        { href: dashboardHref("/projects"), label: "Manage Projects", icon: FolderGit2 },
         ...(activeProjectId
           ? [
-              { href: `/projects/${activeProjectId}/install`, label: "Install Tracking Script", icon: Code2 },
-              { href: `/projects/${activeProjectId}/settings`, label: "Workspace Settings", icon: Settings },
-              { href: `/projects/${activeProjectId}/settings#team`, label: "Team & Permissions", icon: Users },
+              { href: dashboardHref(`/projects/${activeProjectId}/install`), label: "Install Tracking Script", icon: Code2 },
+              { href: dashboardHref(`/projects/${activeProjectId}/settings`), label: "Workspace Settings", icon: Settings },
+              { href: dashboardHref(`/projects/${activeProjectId}/settings#team`), label: "Team & Permissions", icon: Users },
             ]
           : []),
         { href: "/docs", label: "Developer Docs & API", icon: FileText },
@@ -384,7 +386,7 @@ export default function App() {
       >
         {/* Workspace Brand Header */}
         <div className="h-14 px-4 flex items-center justify-between border-b border-white/[0.08] shrink-0">
-          <Link href="/" className="flex items-center gap-3 overflow-hidden group">
+          <Link href={dashboardHref("/")} className="flex items-center gap-3 overflow-hidden group">
             <div className="w-8 h-8 rounded-lg bg-[#14161f] border border-white/[0.1] flex items-center justify-center shrink-0 group-hover:border-white/[0.2] transition">
               <Activity className="w-4 h-4 text-white" />
             </div>
@@ -612,7 +614,7 @@ export default function App() {
           {currentUser ? (
             <div className="flex items-center justify-between gap-2">
               <Link
-                href="/profile"
+                href={dashboardHref("/profile")}
                 className="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-90 transition group"
                 title="View Profile & Account"
               >
@@ -946,7 +948,9 @@ export default function App() {
 
               <span className="text-zinc-600 font-normal hidden xs:inline">/</span>
               <span className="text-zinc-300 font-medium capitalize truncate hidden xs:inline max-w-[80px] sm:max-w-none">
-                {pathname === "/" ? "Overview" : pathname.replace("/", "").replace(/-/g, " ")}
+                {pathname === "/" || pathname === "/dashboard"
+                  ? "Overview"
+                  : pathname.replace(/^\/dashboard\//, "").replace(/^\//, "").replace(/-/g, " ")}
               </span>
             </div>
 
@@ -1019,7 +1023,7 @@ export default function App() {
                 </button>
               )}
               <Link
-                href="/billing"
+                href={dashboardHref("/billing")}
                 className="px-3 py-1 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-white font-medium text-[11px] transition"
               >
                 Renew Subscription
@@ -1235,7 +1239,7 @@ export default function App() {
                   Close
                 </button>
                 <Link
-                  href={`/projects/${prjKey}/install`}
+                  href={dashboardHref(`/projects/${prjKey}/install`)}
                   onClick={() => setShowInstallModal(false)}
                   className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-medium transition cursor-pointer"
                 >

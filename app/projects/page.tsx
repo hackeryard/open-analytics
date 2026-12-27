@@ -43,6 +43,7 @@ export default function ProjectsDirectoryPage() {
     projects,
     activeProjectId,
     setActiveProjectId,
+    dashboardHref,
     showNewProjectModal,
     setShowNewProjectModal,
     showLimitModal,
@@ -101,7 +102,7 @@ export default function ProjectsDirectoryPage() {
 
   const handleSelectAndNavigate = (projectId: string, path = "/") => {
     setActiveProjectId(projectId);
-    router.push(path);
+    router.push(dashboardHref(path));
   };
 
   const handleTransferSubmit = async (e: React.FormEvent) => {
@@ -399,7 +400,7 @@ export default function ProjectsDirectoryPage() {
                 </button>
 
                 <Link
-                  href={`/projects/${p.projectId}/install`}
+                  href={dashboardHref(`/projects/${p.projectId}/install`)}
                   className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-cyan-300 transition"
                   title="Web Tag & Stream Setup"
                 >
@@ -407,7 +408,7 @@ export default function ProjectsDirectoryPage() {
                 </Link>
 
                 <Link
-                  href={`/projects/${p.projectId}/settings`}
+                  href={dashboardHref(`/projects/${p.projectId}/settings`)}
                   className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-cyan-300 transition"
                   title="Property Admin Settings"
                 >

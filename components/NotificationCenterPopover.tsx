@@ -88,6 +88,7 @@ export default function NotificationCenterPopover({
     requestBrowserNotificationPermission,
     toggleBrowserNotifications,
     sendTestBrowserNotification,
+    dashboardHref,
   } = usePlatform();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -512,7 +513,7 @@ export default function NotificationCenterPopover({
           {/* Footer */}
           <div className="p-2.5 border-t border-white/[0.08] bg-[#0b1120] flex items-center justify-between text-xs">
             <Link
-              href="/notifications"
+              href={dashboardHref("/notifications")}
               onClick={() => setIsOpen(false)}
               className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-cyan-400 hover:bg-cyan-500/10 font-bold transition text-[11px]"
             >

@@ -43,7 +43,7 @@ import { usePlatform } from "@/components/PlatformContext";
 import { getTrackedUrl } from "@/lib/urlHelper";
 
 export default function AudienceSection({ data: propData }: { data?: AnalyticsData }) {
-  const { data: platformData, setPvQuery, setPvUserType, activeProject } = usePlatform();
+  const { data: platformData, setPvQuery, setPvUserType, activeProject, dashboardHref } = usePlatform();
   const data = propData || platformData;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -886,7 +886,7 @@ export default function AudienceSection({ data: propData }: { data?: AnalyticsDa
             {/* Modal Footer */}
             <div className="p-4 border-t border-white/[0.08] bg-[#0e0f15] flex items-center justify-between gap-2">
               <Link
-                href="/live-feed"
+                href={dashboardHref("/live-feed")}
                 onClick={() => {
                   setPvQuery(selectedUser.visitorId);
                   setSelectedUser(null);

@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const {
       requestId,
       amount,
-      currency = "INR",
+      currency,
       paymentNotes,
       providerPaymentId,
       overrideDurationDays,

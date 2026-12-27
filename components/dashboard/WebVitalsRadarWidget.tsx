@@ -3,12 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { Activity, ArrowRight, ShieldCheck } from "lucide-react";
+import { usePlatform } from "@/components/PlatformContext";
 
 export default function WebVitalsRadarWidget({
   webVitals,
 }: {
   webVitals?: any;
 }) {
+  const { dashboardHref } = usePlatform();
   const overall = webVitals?.overall || {};
   const lcp = overall.lcp;
   const inp = overall.inp;
@@ -51,7 +53,7 @@ export default function WebVitalsRadarWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Core Web Vitals (RUM)</h3>
           </div>
           <Link
-            href="/vitals"
+            href={dashboardHref("/vitals")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>Full RUM Audit</span>

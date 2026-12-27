@@ -9,6 +9,66 @@
  */
 
 export type SubscriptionPlan = "free" | "pro" | "enterprise";
+export type ProVolumeTierKey = "100k" | "250k" | "500k" | "1m" | "2.5m";
+
+export interface ProVolumeTier {
+  key: ProVolumeTierKey;
+  eventsCount: number;
+  events: string;
+  shortLabel: string;
+  monthlyPrice: number; // USD / month
+  annualPrice: number;  // USD / month when billed annually (annual total = annualPrice * 12)
+  label?: string;
+}
+
+export const PRO_VOLUME_TIERS: ProVolumeTier[] = [
+  { key: "100k", eventsCount: 100_000, events: "100,000", shortLabel: "100k", monthlyPrice: 14, annualPrice: 11 },
+  { key: "250k", eventsCount: 250_000, events: "250,000", shortLabel: "250k", monthlyPrice: 19, annualPrice: 15, label: "Recommended" },
+  { key: "500k", eventsCount: 500_000, events: "500,000", shortLabel: "500k", monthlyPrice: 34, annualPrice: 27 },
+  { key: "1m", eventsCount: 1_000_000, events: "1,000,000", shortLabel: "1M", monthlyPrice: 59, annualPrice: 47 },
+  { key: "2.5m", eventsCount: 2_500_000, events: "2,500,000", shortLabel: "2.5M", monthlyPrice: 99, annualPrice: 79 },
+];
+
+export const ENTERPRISE_PRICING = {
+  monthlyPrice: 79,
+  annualTotalPrice: 790, // 2 months free ($79 * 10)
+  annualMonthlyEquivalent: 66,
+  extraProjectCostMonthly: 10,
+  currency: "USD",
+  eventsCount: 1_000_000,
+} as const;
+
+export function getProVolumeTier(tierKey?: string | null): ProVolumeTier {
+  const normalized = (tierKey || "250k").toLowerCase();
+  return PRO_VOLUME_TIERS.find((t) => t.key === normalized) || PRO_VOLUME_TIERS[1];
+}
+
+export function getEffectiveMonthlyEventsLimit(user: {
+  plan?: string;
+  planExpiresAt?: string | Date | null;
+  subscriptionStatus?: string;
+  role?: string;
+  proVolumeTier?: string | null;
+  monthlyEventsLimit?: number | null;
+}): number {
+  const effectivePlan = getUserEffectivePlan(user);
+  if (effectivePlan === "pro") {
+    if (typeof user?.monthlyEventsLimit === "number" && user.monthlyEventsLimit > 0) {
+      return user.monthlyEventsLimit;
+    }
+    if (user?.proVolumeTier) {
+      return getProVolumeTier(user.proVolumeTier).eventsCount;
+    }
+  }
+  return PLAN_LIMITS[effectivePlan].monthlyEventsPerProject;
+}
+
+export function formatCurrencyAmount(amount: number, currency: string = "USD"): string {
+  const code = (currency || "USD").toUpperCase();
+  const formatted = Number(amount || 0).toLocaleString("en-US");
+  if (code === "INR") return `₹${formatted}`;
+  return `$${formatted}`;
+}
 
 export interface PlanConfig {
   name: string;

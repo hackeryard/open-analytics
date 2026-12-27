@@ -93,7 +93,7 @@ const productOfferSchema = {
       priceValidUntil: "2027-12-31",
       availability: "https://schema.org/InStock",
       url: `${baseUrl}/pricing`,
-      description: "Pro tier with 250,000 events/mo, Core Web Vitals RUM, GEO & AI Search Radar, Rage Clicks, and custom reverse-proxy domain.",
+      description: "Pro tier starting at $14/mo (100k) and $19/mo (250k) up to 2.5M events/mo, with 10 websites, Core Web Vitals RUM, GEO & AI Search Radar, Rage Clicks, and custom reverse-proxy domain.",
     },
     {
       "@type": "Offer",
@@ -103,7 +103,7 @@ const productOfferSchema = {
       priceValidUntil: "2027-12-31",
       availability: "https://schema.org/InStock",
       url: `${baseUrl}/pricing`,
-      description: "Enterprise tier with unlimited websites, 1M+ events/mo, private cluster, custom SLAs, and VIP priority support.",
+      description: "Custom enterprise infrastructure starting at $79/mo (10 base websites + $10/mo per extra website), 1M+ events/mo, private cluster, custom SLAs, and VIP priority support.",
     },
   ],
 };

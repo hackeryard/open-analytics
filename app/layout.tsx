@@ -173,7 +173,7 @@ const organizationSchema = {
             priceCurrency: "USD",
             unitCode: "MON",
           },
-          description: "10 websites, 250,000 monthly events, AI Bot Radar, rage clicks, and 365-day retention.",
+          description: "10 websites, 100k to 2.5M monthly events, AI Bot Radar, rage clicks, and 365-day retention.",
         },
         {
           "@type": "Offer",
@@ -186,7 +186,7 @@ const organizationSchema = {
             priceCurrency: "USD",
             unitCode: "MON",
           },
-          description: "Unlimited websites, 1M+ events, dedicated private cluster, custom SLAs, and VIP support.",
+          description: "10 base websites + $10/mo per extra website, 1M+ events, dedicated private cluster, custom SLAs, and VIP support.",
         },
       ],
       description:
@@ -214,6 +214,11 @@ export default function RootLayout({
   const headersList = headers();
   const host = headersList.get("x-forwarded-host") || headersList.get("host") || "";
   const headerIsDashboard = headersList.get("x-is-dashboard");
+  const headerDashPrefix = headersList.get("x-dashboard-prefix");
+  const isLocalHost = host.includes("localhost") || host.includes("127.0.0.1");
+  const isExplicitSub = host.startsWith("api.") || host.startsWith("dashboard.");
+  const dashboardPrefix =
+    headerDashPrefix !== null ? headerDashPrefix : isLocalHost && !isExplicitSub ? "/dashboard" : "";
   const isDashboard =
     headerIsDashboard !== null
       ? headerIsDashboard === "1"
@@ -250,8 +255,10 @@ export default function RootLayout({
           data-api-key="pk_live_8481cc68ffbf81e84b34e6e0e5b447e5"
           data-endpoint={process.env.NEXT_PUBLIC_API_URL || "https://api.openanalytics.org.in"}
         />
-        <PlatformProvider initialIsDashboard={isDashboard}>
-          <AppShell initialIsDashboard={isDashboard}>{children}</AppShell>
+        <PlatformProvider initialIsDashboard={isDashboard} initialDashboardPrefix={dashboardPrefix}>
+          <AppShell initialIsDashboard={isDashboard} initialDashboardPrefix={dashboardPrefix}>
+            {children}
+          </AppShell>
         </PlatformProvider>
       </body>
     </html>

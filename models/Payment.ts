@@ -7,7 +7,7 @@ export interface IPayment extends Document {
   subscriptionId?: mongoose.Types.ObjectId;
   requestId?: mongoose.Types.ObjectId;
   planId: string;
-  amount: number; // In main currency units, e.g. 1499
+  amount: number; // In main currency units, e.g. 19
   currency: string;
   status: PaymentStatus;
   provider: "manual" | "razorpay" | "cashfree" | "payu" | string;
@@ -53,7 +53,7 @@ const PaymentSchema = new Schema<IPayment>(
     },
     currency: {
       type: String,
-      default: "INR",
+      default: "USD",
       uppercase: true,
     },
     status: {

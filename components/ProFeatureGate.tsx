@@ -41,7 +41,7 @@ export default function ProFeatureGate({
   highlights,
   children,
 }: ProFeatureGateProps) {
-  const { activeProject, currentUser, updateUserPlan } = usePlatform();
+  const { activeProject, currentUser, updateUserPlan, dashboardHref } = usePlatform();
   const [upgrading, setUpgrading] = useState(false);
   const [upgradeSuccess, setUpgradeSuccess] = useState(false);
 
@@ -82,7 +82,7 @@ export default function ProFeatureGate({
             </span>
           </div>
           <Link
-            href="/billing"
+            href={dashboardHref("/billing")}
             className="text-[11px] text-slate-400 hover:text-cyan-300 transition underline underline-offset-2"
           >
             Manage Subscription
@@ -145,7 +145,7 @@ export default function ProFeatureGate({
         {/* Upgrade Actions */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
           <Link
-            href="/billing"
+            href={dashboardHref("/billing")}
             className="w-full sm:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-amber-400 via-cyan-400 to-indigo-500 hover:from-amber-300 hover:to-cyan-300 text-slate-950 font-extrabold text-xs transition-all shadow-xl shadow-cyan-500/20 flex items-center justify-center gap-2 cursor-pointer"
           >
             <Crown className="w-4 h-4 text-slate-950" />
@@ -153,7 +153,7 @@ export default function ProFeatureGate({
           </Link>
 
           <Link
-            href="/billing"
+            href={dashboardHref("/billing")}
             className="w-full sm:w-auto py-3 px-5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition-colors border border-slate-700 flex items-center justify-center gap-1.5"
           >
             <span>Compare Plans & Limits</span>

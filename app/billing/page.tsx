@@ -32,6 +32,13 @@ import {
 } from "lucide-react";
 import { usePlatform } from "@/components/PlatformContext";
 import PlatformHeader from "@/components/PlatformHeader";
+import {
+  PRO_VOLUME_TIERS,
+  ENTERPRISE_PRICING,
+  getProVolumeTier,
+  formatCurrencyAmount,
+  ProVolumeTierKey,
+} from "@/lib/planLimits";
 
 interface PlanDetails {
   plan: "free" | "pro" | "enterprise";
@@ -64,18 +71,20 @@ interface PlanDetails {
 }
 
 export default function BillingAndPlanPage() {
-  const { currentUser, updateUserPlan, projects, checkAuth } = usePlatform();
+  const { currentUser, updateUserPlan, projects, checkAuth, dashboardHref } = usePlatform();
   const [planData, setPlanData] = useState<PlanDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingPlan, setUpdatingPlan] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const [selectedCycle, setSelectedCycle] = useState<"monthly" | "annual">("monthly");
+  const [selectedVolumeTier, setSelectedVolumeTier] = useState<ProVolumeTierKey>("250k");
 
   // Confirmation Modals State
   const [pendingUpgrade, setPendingUpgrade] = useState<{
     plan: "pro" | "enterprise";
     cycle: "monthly" | "annual";
+    volumeTier?: ProVolumeTierKey;
   } | null>(null);
   const [showDowngradeModal, setShowDowngradeModal] = useState(false);
 
@@ -126,6 +135,9 @@ export default function BillingAndPlanPage() {
         if (d.billingCycle) {
           setSelectedCycle(d.billingCycle);
         }
+        if (d.proVolumeTier) {
+          setSelectedVolumeTier(getProVolumeTier(d.proVolumeTier).key);
+        }
       }
       await fetchSubscriptionStatus();
     } catch (e) {
@@ -168,7 +180,11 @@ export default function BillingAndPlanPage() {
   // Submit Subscription Request (Temporary launch mode while online checkout is disabled)
   const handleSubmitSubscriptionRequest = async () => {
     if (!pendingUpgrade) return;
-    const planId = `${pendingUpgrade.plan}-${pendingUpgrade.cycle}`;
+    const tierKey = pendingUpgrade.volumeTier || selectedVolumeTier;
+    const planId =
+      pendingUpgrade.plan === "pro"
+        ? `pro-${tierKey}-${pendingUpgrade.cycle}`
+        : `enterprise-${pendingUpgrade.cycle}`;
     setSubmittingRequest(true);
     setMessage(null);
 
@@ -229,14 +245,20 @@ export default function BillingAndPlanPage() {
 
   const handleSelectPlan = (
     targetPlan: "free" | "pro" | "enterprise",
-    cycle: "monthly" | "annual" = selectedCycle
+    cycle: "monthly" | "annual" = selectedCycle,
+    volumeTier: ProVolumeTierKey = selectedVolumeTier
   ) => {
     if (targetPlan === "free") {
       setShowDowngradeModal(true);
       return;
     }
-    setPendingUpgrade({ plan: targetPlan, cycle });
+    setPendingUpgrade({ plan: targetPlan, cycle, volumeTier });
   };
+
+  const selectedProTier = getProVolumeTier(selectedVolumeTier);
+  const proDisplayMonthly = selectedCycle === "annual" ? selectedProTier.annualPrice : selectedProTier.monthlyPrice;
+  const proAnnualTotal = selectedProTier.annualPrice * 12;
+  const proAnnualSavings = (selectedProTier.monthlyPrice - selectedProTier.annualPrice) * 12;
 
   const effectivePlan = planData?.effectivePlan || currentUser?.effectivePlan || currentUser?.plan || "free";
   const isPro = effectivePlan === "pro";
@@ -322,7 +344,7 @@ export default function BillingAndPlanPage() {
               <RefreshCw size={15} className={loading ? "animate-spin text-cyan-400" : ""} />
             </button>
             <Link
-              href="/projects"
+              href={dashboardHref("/projects")}
               className="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-white text-xs font-bold transition flex items-center gap-1.5 border border-white/[0.08]"
             >
               <Layers size={14} className="text-cyan-400" />
@@ -479,7 +501,11 @@ export default function BillingAndPlanPage() {
                     : "Your subscription request has been received. An administrator will contact you with next steps."}
                 </p>
                 <div className="text-[10px] text-slate-400">
-                  Submitted: {new Date(subscriptionStatusData.pendingRequest.createdAt).toLocaleString()} • Amount: ₹{subscriptionStatusData.pendingRequest.price.toLocaleString()}
+                  Submitted: {new Date(subscriptionStatusData.pendingRequest.createdAt).toLocaleString()} • Amount:{" "}
+                  {formatCurrencyAmount(
+                    subscriptionStatusData.pendingRequest.price,
+                    subscriptionStatusData.pendingRequest.currency || "USD"
+                  )}
                 </div>
               </div>
             </div>
@@ -511,7 +537,7 @@ export default function BillingAndPlanPage() {
               Available Subscription Plans
             </h3>
             <p className="text-xs text-slate-400">
-              Switch your user subscription at any time via Razorpay (UPI, Netbanking, Cards). Features and limits take effect immediately.
+              All plans are billed in USD (Razorpay converts automatically for international payments). Features and limits take effect immediately.
             </p>
           </div>
 
@@ -564,7 +590,7 @@ export default function BillingAndPlanPage() {
 
               <div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black text-white">₹0</span>
+                  <span className="text-3xl font-black text-white">$0</span>
                   <span className="text-xs text-slate-400">/ month</span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
@@ -642,15 +668,42 @@ export default function BillingAndPlanPage() {
               </div>
 
               <div>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black text-white">
-                    {selectedCycle === "annual" ? "₹14,999" : "₹1,499"}
-                  </span>
-                  <span className="text-xs text-slate-400">
-                    / {selectedCycle === "annual" ? "year" : "month"}
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-3xl font-black text-white tabular-nums">
+                      ${proDisplayMonthly}
+                    </span>
+                    <span className="text-xs text-slate-400">/ month</span>
+                  </div>
+                  <span className="text-[11px] font-mono font-semibold text-cyan-300">
+                    {selectedProTier.events} events/mo
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
+                {selectedCycle === "annual" && (
+                  <p className="text-[11px] text-emerald-400 mt-1 font-medium">
+                    Billed annually (${proAnnualTotal}/yr • Save ${proAnnualSavings})
+                  </p>
+                )}
+
+                {/* Event Volume Tier Selector matching public /pricing */}
+                <div className="mt-3 flex items-center gap-1 bg-white/[0.04] p-1 rounded-xl border border-white/[0.08]">
+                  {PRO_VOLUME_TIERS.map((tier) => (
+                    <button
+                      key={tier.key}
+                      type="button"
+                      onClick={() => setSelectedVolumeTier(tier.key)}
+                      className={`flex-1 py-1 rounded-lg text-[10px] font-mono font-bold transition cursor-pointer ${
+                        selectedVolumeTier === tier.key
+                          ? "bg-amber-400/20 text-amber-300 border border-amber-400/40 shadow-sm"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {tier.shortLabel}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="text-xs text-slate-400 mt-2">
                   Advanced observability, AI search crawler radar, and real user Core Web Vitals.
                 </p>
               </div>
@@ -662,7 +715,7 @@ export default function BillingAndPlanPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
-                  <span>250,000 events / month / project</span>
+                  <span>{selectedProTier.events} events / month / project</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 size={14} className="text-amber-400 shrink-0" />
@@ -709,13 +762,14 @@ export default function BillingAndPlanPage() {
                 </button>
               ) : (
                 <button
-                  onClick={() => handleSelectPlan("pro", selectedCycle)}
+                  onClick={() => handleSelectPlan("pro", selectedCycle, selectedVolumeTier)}
                   disabled={updatingPlan !== null || Boolean(subscriptionStatusData?.pendingRequest)}
                   className="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-cyan-400 to-indigo-500 hover:from-amber-300 hover:to-cyan-300 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 text-xs font-black shadow-lg shadow-cyan-500/20 transition cursor-pointer flex items-center justify-center gap-1.5 text-center"
                 >
                   <Mail size={14} className="shrink-0" />
                   <span className="truncate">
-                    Request Cloud Pro ({selectedCycle === "annual" ? "₹14,999/yr" : "₹1,499/mo"})
+                    Request Cloud Pro {selectedProTier.shortLabel} (
+                    {selectedCycle === "annual" ? `$${proAnnualTotal}/yr` : `$${proDisplayMonthly}/mo`})
                   </span>
                 </button>
               )}
@@ -742,13 +796,20 @@ export default function BillingAndPlanPage() {
 
               <div>
                 <div className="flex items-baseline gap-1">
-                  <span className="text-3xl font-black text-white">
-                    {selectedCycle === "annual" ? "₹79,990" : "₹7,999"}
+                  <span className="text-3xl font-black text-white tabular-nums">
+                    {selectedCycle === "annual"
+                      ? `$${ENTERPRISE_PRICING.annualTotalPrice}`
+                      : `$${ENTERPRISE_PRICING.monthlyPrice}`}
                   </span>
                   <span className="text-xs text-slate-400">
                     / {selectedCycle === "annual" ? "year" : "month"}
                   </span>
                 </div>
+                {selectedCycle === "annual" && (
+                  <p className="text-[11px] text-emerald-400 mt-1 font-medium">
+                    ~${ENTERPRISE_PRICING.annualMonthlyEquivalent}/mo equiv. • 2 months free
+                  </p>
+                )}
                 <p className="text-xs text-slate-400 mt-1">
                   High-throughput telemetry for organizations with multiple brands and scaling traffic.
                 </p>
@@ -806,7 +867,11 @@ export default function BillingAndPlanPage() {
                 >
                   <Mail size={14} className="shrink-0" />
                   <span className="truncate">
-                    Request Enterprise ({selectedCycle === "annual" ? "₹79,990/yr" : "₹7,999/mo"})
+                    Request Enterprise (
+                    {selectedCycle === "annual"
+                      ? `$${ENTERPRISE_PRICING.annualTotalPrice}/yr`
+                      : `$${ENTERPRISE_PRICING.monthlyPrice}/mo`}
+                    )
                   </span>
                 </button>
               )}
@@ -928,16 +993,16 @@ export default function BillingAndPlanPage() {
             {/* Plan Price & Details Summary */}
             <div className="p-3.5 sm:p-4 rounded-2xl bg-white/[0.03] border border-white/[0.08] space-y-3">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-xs text-slate-400">Total Investment:</span>
+                <span className="text-xs text-slate-400">Total Investment (USD):</span>
                 <div className="text-right">
-                  <span className="text-xl sm:text-2xl font-black text-white">
+                  <span className="text-xl sm:text-2xl font-black text-white tabular-nums">
                     {pendingUpgrade.plan === "enterprise"
                       ? pendingUpgrade.cycle === "annual"
-                        ? "₹79,990"
-                        : "₹7,999"
+                        ? `$${ENTERPRISE_PRICING.annualTotalPrice}`
+                        : `$${ENTERPRISE_PRICING.monthlyPrice}`
                       : pendingUpgrade.cycle === "annual"
-                      ? "₹14,999"
-                      : "₹1,499"}
+                      ? `$${getProVolumeTier(pendingUpgrade.volumeTier || selectedVolumeTier).annualPrice * 12}`
+                      : `$${getProVolumeTier(pendingUpgrade.volumeTier || selectedVolumeTier).monthlyPrice}`}
                   </span>
                   <span className="text-xs text-slate-400 ml-1">
                     /{pendingUpgrade.cycle === "annual" ? "year" : "month"}
@@ -959,7 +1024,7 @@ export default function BillingAndPlanPage() {
                   <span>
                     {pendingUpgrade.plan === "enterprise"
                       ? "1,000,000 events / mo per project"
-                      : "250,000 events / mo per project"}
+                      : `${getProVolumeTier(pendingUpgrade.volumeTier || selectedVolumeTier).events} events / mo per project`}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

@@ -1,7 +1,17 @@
 /**
  * Verification test suite for User-Level Subscriptions, Website Limits, and Member Inheritance
  */
-import { PLAN_LIMITS, isPlanActive, getUserEffectivePlan, getMaxAllowedProjects, getProjectEffectivePlan } from "../lib/planLimits.js";
+import {
+  PLAN_LIMITS,
+  PRO_VOLUME_TIERS,
+  ENTERPRISE_PRICING,
+  isPlanActive,
+  getUserEffectivePlan,
+  getMaxAllowedProjects,
+  getProjectEffectivePlan,
+  getEffectiveMonthlyEventsLimit,
+  formatCurrencyAmount,
+} from "../lib/planLimits.js";
 
 function runTests() {
   console.log("Starting Subscription Architecture Unit Tests...\n");
@@ -67,6 +77,13 @@ function runTests() {
   const projectB = { projectId: "prj_beta" };
   const memberFree = { plan: "free" };
   assert(getProjectEffectivePlan(projectB, memberFree) === "free", "Project owned by Free collaborator remains 'free'");
+
+  // 6. Unified USD Volume Tiers & Enterprise Pricing Checks
+  assert(PRO_VOLUME_TIERS.length === 5, "Pro plan defines 5 event volume tiers (100k to 2.5M)");
+  assert(PRO_VOLUME_TIERS[1].key === "250k" && PRO_VOLUME_TIERS[1].monthlyPrice === 19 && PRO_VOLUME_TIERS[1].annualPrice === 15, "Recommended 250k Pro tier is $19/mo monthly and $15/mo annual");
+  assert(ENTERPRISE_PRICING.currency === "USD" && ENTERPRISE_PRICING.monthlyPrice === 79 && ENTERPRISE_PRICING.annualTotalPrice === 790, "Enterprise self-serve pricing is $79/mo and $790/yr in USD");
+  assert(getEffectiveMonthlyEventsLimit({ plan: "pro", proVolumeTier: "1m", planExpiresAt: new Date(Date.now() + 86400000) }) === 1000000, "Pro 1M tier resolves 1,000,000 monthly events limit");
+  assert(formatCurrencyAmount(19, "USD") === "$19" && formatCurrencyAmount(1499, "INR") === "₹1,499", "Currency formatter supports USD and legacy INR records");
 
   console.log(`\nTest Summary: ${passed} passed, ${failed} failed.`);
   if (failed > 0) {

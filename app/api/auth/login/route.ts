@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
         name: SESSION_COOKIE_NAME,
         value: token,
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: !(req.headers.get("x-forwarded-host") || req.headers.get("host") || "").match(/localhost|127\.0\.0\.1/) && process.env.NODE_ENV === "production",
         sameSite: "lax",
         maxAge: 30 * 24 * 60 * 60, // 30 days
         path: "/",

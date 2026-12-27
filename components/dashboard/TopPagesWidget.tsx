@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Layers, ArrowRight } from "lucide-react";
 import { formatDuration } from "@/lib/analyticsTypes";
+import { usePlatform } from "@/components/PlatformContext";
 
 interface PageItem {
   pathname: string;
@@ -22,6 +23,7 @@ export default function TopPagesWidget({
   pages?: PageItem[];
   totalViews: number;
 }) {
+  const { dashboardHref } = usePlatform();
   const safePages = pages || [];
   const maxViews = safePages.length > 0 ? Math.max(...safePages.map((p) => p.views)) : 1;
 
@@ -41,7 +43,7 @@ export default function TopPagesWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Top Performing Routes</h3>
           </div>
           <Link
-            href="/pages"
+            href={dashboardHref("/pages")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>All Routes</span>

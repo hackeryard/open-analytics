@@ -2,6 +2,16 @@
 
 All notable changes to the Open Analytics platform are documented in this file.
 
+## [3.12.2] - 2026-12-27
+
+### Changed
+- **Unified USD Pricing & Pro Volume Tiers Across Public Site and Dashboard (`lib/planLimits.ts`, `lib/subscriptionService.ts`, `lib/razorpay.ts`, `app/billing/page.tsx`, `components/public/PricingInteractive.tsx`, `components/public/AnalyticsComparisonClientView.tsx`)**:
+  - Standardized all public pages, dashboard `/billing`, `/admin/subscriptions`, subscription requests, and Razorpay checkout orders on **USD (`$`)** (with Razorpay handling international currency conversion).
+  - Added the 5 Cloud Pro event volume tiers (`100k` at `$14/mo`, `250k` at `$19/mo`, `500k` at `$34/mo`, `1M` at `$59/mo`, `2.5M` at `$99/mo`, ~20% annual discount) to dashboard `/billing`, `SubscriptionPlan` seeding/upsert migration, `SubscriptionRequest`, `User`, and Razorpay endpoints.
+  - Kept public `/pricing` Enterprise as `Custom / Contact Sales` while preserving self-serve Enterprise (`$79/mo`, `$790/yr`) in dashboard `/billing`.
+  - Synchronized `AnalyticsComparisonClientView.tsx` and JSON-LD `Offer` schemas (`app/pricing/page.tsx`, `app/layout.tsx`) with `PRO_VOLUME_TIERS` and `ENTERPRISE_PRICING`.
+  - Added dedicated `/dashboard` and `/dashboard/*` local development routing (`middleware.ts`, `lib/subdomain.ts`, `app/dashboard/page.tsx`, `components/ExecutiveOverviewDashboard.tsx`) so normal public routes remain isolated on localhost while production subdomain routing stays unchanged.
+
 ## [3.12.1] - 2026-12-27
 
 ### Fixed

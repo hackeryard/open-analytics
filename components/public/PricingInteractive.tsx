@@ -29,22 +29,9 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { getDashboardUrl } from "@/lib/subdomain";
+import { PRO_VOLUME_TIERS } from "@/lib/planLimits";
 
-interface VolumeTier {
-  events: string;
-  shortLabel: string;
-  monthlyPrice: number;
-  annualPrice: number;
-  label?: string;
-}
-
-const VOLUME_TIERS: VolumeTier[] = [
-  { events: "100,000", shortLabel: "100k", monthlyPrice: 14, annualPrice: 11 },
-  { events: "250,000", shortLabel: "250k", monthlyPrice: 19, annualPrice: 15, label: "Recommended" },
-  { events: "500,000", shortLabel: "500k", monthlyPrice: 34, annualPrice: 27 },
-  { events: "1,000,000", shortLabel: "1M", monthlyPrice: 59, annualPrice: 47 },
-  { events: "2,500,000", shortLabel: "2.5M", monthlyPrice: 99, annualPrice: 79 },
-];
+const VOLUME_TIERS = PRO_VOLUME_TIERS;
 
 export default function PricingInteractive() {
   const dashboardUrl = getDashboardUrl("/");
@@ -767,8 +754,8 @@ export default function PricingInteractive() {
               <tr className="border-b border-white/[0.08] bg-[#0e0f15] text-zinc-300">
                 <th className="py-4 px-6 font-semibold text-white">Capabilities</th>
                 <th className="py-4 px-6 font-semibold text-emerald-400">Free Starter</th>
-                <th className="py-4 px-6 font-semibold text-white">Pro ($19/mo)</th>
-                <th className="py-4 px-6 font-semibold text-zinc-400">Enterprise</th>
+                <th className="py-4 px-6 font-semibold text-white">Pro (From $14/mo)</th>
+                <th className="py-4 px-6 font-semibold text-zinc-400">Enterprise (Custom)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/[0.06] text-zinc-300">
@@ -781,7 +768,7 @@ export default function PricingInteractive() {
               <tr>
                 <td className="py-3.5 px-6 font-medium text-white">Monthly Events Included</td>
                 <td className="py-3.5 px-6 tabular-nums font-mono">10,000</td>
-                <td className="py-3.5 px-6 font-bold text-white tabular-nums font-mono">250,000</td>
+                <td className="py-3.5 px-6 font-bold text-white tabular-nums font-mono">100k – 2.5M</td>
                 <td className="py-3.5 px-6 font-bold text-zinc-300 tabular-nums font-mono">Custom (10M+)</td>
               </tr>
               <tr>

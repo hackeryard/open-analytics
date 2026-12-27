@@ -133,7 +133,7 @@ export async function GET(req: NextRequest) {
     });
 
     const isLocal = baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1");
-    const response = NextResponse.redirect(new URL("/", baseUrl));
+    const response = NextResponse.redirect(new URL(isLocal ? "/dashboard" : "/", baseUrl));
 
     response.cookies.set({
       name: SESSION_COOKIE_NAME,

@@ -54,64 +54,8 @@ export function isDashboardClient(): boolean {
   const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
   if (isLocal) {
     const pathname = window.location.pathname;
-
-    // Explicit marketing paths are never dashboard
-    const isMarketing = [
-      "/features",
-      "/vs-google-analytics",
-      "/pricing",
-      "/privacy",
-      "/faq",
-      "/analytics",
-      "/observability",
-      "/behavior",
-      "/ai",
-      "/open-source",
-      "/self-hosting",
-      "/alternatives",
-      "/developers",
-      "/tools",
-      "/privacy-first-analytics",
-      "/cookieless-analytics",
-      "/security",
-      "/demo",
-    ].some((p) => pathname === p || pathname.startsWith(p + "/"));
-
-    if (isMarketing) return false;
-
-    // Platform workspace paths are always dashboard
-    const isDashboardPath = [
-      "/live-feed",
-      "/audience",
-      "/journeys",
-      "/pages",
-      "/events",
-      "/labs",
-      "/vitals",
-      "/errors",
-      "/ux",
-      "/devices",
-      "/tech",
-      "/geo",
-      "/acquisition",
-      "/seo",
-      "/strategies",
-      "/ai-visibility",
-      "/ai-aeo",
-      "/projects",
-      "/settings",
-      "/billing",
-      "/profile",
-    ].some((p) => pathname === p || pathname.startsWith(p + "/"));
-
-    if (isDashboardPath) return true;
-
-    // For root path "/", if user has session cookie, treat as dashboard
-    if (pathname === "/") {
-      return document.cookie.includes("open_session=");
-    }
-
-    return false;
+    // In local development, ONLY /dashboard and /dashboard/* belong to the dashboard shell.
+    return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   }
 
   const params = new URLSearchParams(window.location.search);
@@ -127,12 +71,50 @@ export function isDashboardClient(): boolean {
 }
 
 /**
+ * Prefixes an internal dashboard path with `prefix` (e.g. "/dashboard" in local dev, "" on dashboard subdomain).
+ */
+export function getDashboardPath(path: string, prefix = ""): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (!prefix) return normalized;
+  const cleanPrefix = prefix.replace(/\/+$/, "");
+  if (normalized === "/" || normalized === cleanPrefix) return cleanPrefix;
+  if (normalized.startsWith(`${cleanPrefix}/`)) return normalized;
+  return `${cleanPrefix}${normalized}`;
+}
+
+/**
+ * Returns the dashboard overview home path:
+ * - In local development on localhost/127.0.0.1 (without subdomain prefix): "/dashboard"
+ * - On dashboard.* subdomain (production or explicit dashboard.localhost): "/"
+ */
+export function getDashboardHomePath(): string {
+  if (typeof window === "undefined") return "/";
+  const host = window.location.host.toLowerCase().split(":")[0];
+  const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
+  if (isLocal && !host.startsWith("dashboard.")) {
+    return "/dashboard";
+  }
+  return "/";
+}
+
+/**
  * Returns the fully qualified URL to the Dashboard Subdomain.
- * E.g. in dev (normal localhost): "/events" or "http://localhost:3005/events"
+ * E.g. in dev (normal localhost): "http://localhost:3005/dashboard" or "http://localhost:3005/dashboard/events"
  * E.g. in prod: "https://dashboard.openanalytics.org.in/events"
  */
 export function getDashboardUrl(path = "/", currentHost?: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const isAuthTarget =
+    normalizedPath === "/login" ||
+    normalizedPath.startsWith("/login?") ||
+    normalizedPath === "/register" ||
+    normalizedPath.startsWith("/register?");
+  const resolveLocalPath = () => {
+    if (isAuthTarget) return normalizedPath;
+    if (normalizedPath === "/" || normalizedPath === "/dashboard") return "/dashboard";
+    if (normalizedPath.startsWith("/dashboard/")) return normalizedPath;
+    return `/dashboard${normalizedPath}`;
+  };
 
   if (typeof window !== "undefined") {
     const host = window.location.host;
@@ -154,7 +136,7 @@ export function getDashboardUrl(path = "/", currentHost?: string): string {
     }
 
     if (isLocal) {
-      return `${proto}//${host}${normalizedPath === "/" ? "" : normalizedPath}`;
+      return `${proto}//${host}${resolveLocalPath()}`;
     }
 
     const targetHost = `dashboard.${cleanHost}${port}`;
@@ -180,7 +162,7 @@ export function getDashboardUrl(path = "/", currentHost?: string): string {
     }
 
     if (isLocal) {
-      return `${proto}://${currentHost}${normalizedPath === "/" ? "" : normalizedPath}`;
+      return `${proto}://${currentHost}${resolveLocalPath()}`;
     }
 
     const targetHost = `dashboard.${cleanHost}${port}`;
@@ -192,7 +174,7 @@ export function getDashboardUrl(path = "/", currentHost?: string): string {
   try {
     const url = new URL(base);
     if (url.hostname.includes("localhost") || url.hostname.includes("127.0.0.1")) {
-      return `${url.origin}${normalizedPath === "/" ? "" : normalizedPath}`;
+      return `${url.origin}${resolveLocalPath()}`;
     }
     let hostname = url.hostname.replace(/^(api\.|dashboard\.|www\.)/i, "");
     url.hostname = `dashboard.${hostname}`;

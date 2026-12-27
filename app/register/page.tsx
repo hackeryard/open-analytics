@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { getDashboardHomePath } from "@/lib/subdomain";
 import {
   Activity,
   Lock,
@@ -162,7 +163,7 @@ function RegisterFormContent() {
         }
         setOtpDigits(["", "", "", "", "", ""]);
       } else {
-        const redirectUrl = searchParams.get("redirect") || "/";
+        const redirectUrl = searchParams.get("redirect") || getDashboardHomePath();
         window.location.href = redirectUrl;
       }
     } catch (err: any) {
@@ -248,7 +249,7 @@ function RegisterFormContent() {
         throw new Error(data.error || "Failed to verify code");
       }
 
-      const redirectUrl = searchParams.get("redirect") || "/";
+      const redirectUrl = searchParams.get("redirect") || getDashboardHomePath();
       window.location.href = redirectUrl;
     } catch (err: any) {
       setError(err.message || "Invalid verification code");

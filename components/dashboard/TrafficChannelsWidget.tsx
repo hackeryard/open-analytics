@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Compass, ArrowRight, Globe2, Share2, Search, Link as LinkIcon } from "lucide-react";
+import { usePlatform } from "@/components/PlatformContext";
 
 interface ReferrerItem {
   domain: string;
@@ -17,6 +18,7 @@ export default function TrafficChannelsWidget({
   referrers?: ReferrerItem[];
   totalViews: number;
 }) {
+  const { dashboardHref } = usePlatform();
   const safeReferrers = referrers || [];
   const maxCount = safeReferrers.length > 0 ? Math.max(...safeReferrers.map((r) => r.count)) : 1;
 
@@ -45,7 +47,7 @@ export default function TrafficChannelsWidget({
             <h3 className="text-sm font-bold text-white tracking-tight">Traffic Acquisition</h3>
           </div>
           <Link
-            href="/acquisition"
+            href={dashboardHref("/acquisition")}
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-white hover:underline transition"
           >
             <span>All Sources</span>

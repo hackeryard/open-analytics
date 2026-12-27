@@ -1,5 +1,6 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
+import { ENTERPRISE_PRICING, getProVolumeTier, ProVolumeTierKey } from "@/lib/planLimits";
 
 /**
  * Razorpay client instance initialized with environment variables.
@@ -24,40 +25,68 @@ export const isRazorpayConfigured = Boolean(
 );
 export const razorpayInstance = getRazorpayInstance();
 
+export interface RazorpayPlanPriceConfig {
+  amount: number; // in smallest currency unit (US cents: 1 USD = 100 cents)
+  currency: string;
+  label: string;
+  volumeTier: ProVolumeTierKey | null;
+  monthlyEventsLimit: number;
+}
+
 /**
- * Plan Pricing in INR (in paise: 1 INR = 100 paise)
- * Pro Monthly: ₹1,499 = 149900 paise
- * Pro Annual: ₹14,999 = 1499900 paise (approx ₹1,249/mo, 2 months free)
- * Enterprise Monthly: ₹7,999 = 799900 paise
- * Enterprise Annual: ₹79,990 = 7999000 paise
+ * Resolves Razorpay order pricing in USD cents for Pro volume tiers and Enterprise.
+ * Razorpay handles international currency conversion when international payments are active.
+ */
+export function getRazorpayPlanConfig(
+  plan: string,
+  billingCycle: "monthly" | "annual",
+  volumeTier?: string | null
+): RazorpayPlanPriceConfig | null {
+  if (plan === "pro") {
+    const tier = getProVolumeTier(volumeTier);
+    const usdAmount = billingCycle === "annual" ? tier.annualPrice * 12 : tier.monthlyPrice;
+    return {
+      amount: usdAmount * 100,
+      currency: "USD",
+      label: `Open Analytics Cloud Pro (${tier.shortLabel}) - ${
+        billingCycle === "annual" ? `Annual ($${usdAmount})` : `Monthly ($${usdAmount})`
+      }`,
+      volumeTier: tier.key,
+      monthlyEventsLimit: tier.eventsCount,
+    };
+  }
+
+  if (plan === "enterprise") {
+    const usdAmount =
+      billingCycle === "annual" ? ENTERPRISE_PRICING.annualTotalPrice : ENTERPRISE_PRICING.monthlyPrice;
+    return {
+      amount: usdAmount * 100,
+      currency: "USD",
+      label: `Open Analytics Enterprise - ${
+        billingCycle === "annual" ? `Annual ($${usdAmount})` : `Monthly ($${usdAmount})`
+      }`,
+      volumeTier: null,
+      monthlyEventsLimit: ENTERPRISE_PRICING.eventsCount,
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Default Razorpay Plan Pricing map in USD cents (1 USD = 100 cents).
  */
 export const RAZORPAY_PLAN_PRICES: Record<
   string,
   Record<"monthly" | "annual", { amount: number; currency: string; label: string }>
 > = {
   pro: {
-    monthly: {
-      amount: 149900,
-      currency: "INR",
-      label: "Open Analytics Cloud Pro - Monthly (₹1,499)",
-    },
-    annual: {
-      amount: 1499900,
-      currency: "INR",
-      label: "Open Analytics Cloud Pro - Annual (₹14,999)",
-    },
+    monthly: getRazorpayPlanConfig("pro", "monthly", "250k")!,
+    annual: getRazorpayPlanConfig("pro", "annual", "250k")!,
   },
   enterprise: {
-    monthly: {
-      amount: 799900,
-      currency: "INR",
-      label: "Open Analytics Enterprise - Monthly (₹7,999)",
-    },
-    annual: {
-      amount: 7999000,
-      currency: "INR",
-      label: "Open Analytics Enterprise - Annual (₹79,990)",
-    },
+    monthly: getRazorpayPlanConfig("enterprise", "monthly")!,
+    annual: getRazorpayPlanConfig("enterprise", "annual")!,
   },
 };
 

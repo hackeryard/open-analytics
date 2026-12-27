@@ -32,6 +32,7 @@ const MARKETING_PATHS = [
 
 // Internal platform workspace paths that belong exclusively on the Dashboard Subdomain
 const DASHBOARD_PATHS = [
+  "/dashboard",
   "/live-feed",
   "/audience",
   "/journeys",
@@ -53,6 +54,9 @@ const DASHBOARD_PATHS = [
   "/settings",
   "/billing",
   "/profile",
+  "/notifications",
+  "/visitors",
+  "/admin",
 ];
 
 export function middleware(req: NextRequest) {
@@ -196,9 +200,17 @@ export function middleware(req: NextRequest) {
 
   // =========================================================================
   // BRANCH LOCAL: NORMAL LOCALHOST DEVELOPMENT (Single domain, no subdomains)
+  // All dashboard pages live under /dashboard and /dashboard/*; normal routes remain untouched.
   // =========================================================================
   if (isLocal && !isExplicitSubdomain) {
-    // 1. Auth routes (/login, /register, OAuth)
+    const makeLocalHeaders = (isDash: boolean) => {
+      const requestHeaders = new Headers(req.headers);
+      requestHeaders.set("x-is-dashboard", isDash ? "1" : "0");
+      requestHeaders.set("x-dashboard-prefix", "/dashboard");
+      return requestHeaders;
+    };
+
+    // 1. Auth routes (/login, /register, OAuth, cron)
     const isAuthPath =
       pathname === "/login" ||
       pathname === "/register" ||
@@ -207,57 +219,20 @@ export function middleware(req: NextRequest) {
 
     if (isAuthPath) {
       if (isValidSession && (pathname === "/login" || pathname === "/register")) {
-        return NextResponse.redirect(new URL("/", req.url));
+        return NextResponse.redirect(new URL("/dashboard", req.url));
       }
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set("x-is-dashboard", "1");
       return NextResponse.next({
         request: {
-          headers: requestHeaders,
+          headers: makeLocalHeaders(false),
         },
       });
     }
 
-    // 2. Marketing routes
-    if (MARKETING_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set("x-is-dashboard", "0");
-      return NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
-      });
-    }
-
-    // 3. Developer documentation
-    if (pathname === "/docs" || pathname.startsWith("/docs/")) {
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set("x-is-dashboard", "0");
-      return NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
-      });
-    }
-
-    // 4. Internal dashboard workspace routes
-    const isDashboardWorkspacePath =
-      pathname.startsWith("/projects/") ||
-      DASHBOARD_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
-
-    if (isDashboardWorkspacePath) {
+    // 2. Dashboard route and all /dashboard/* sub-routes
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
       if (!isValidSession) {
-        if (pathname.startsWith("/api/")) {
-          return NextResponse.json(
-            { error: "Authentication required. Please log in." },
-            { status: 401 }
-          );
-        }
-
         const loginUrl = new URL("/login", req.url);
-        if (pathname !== "/") {
-          loginUrl.searchParams.set("redirect", pathname);
-        }
+        loginUrl.searchParams.set("redirect", `${pathname}${search}`);
         const response = NextResponse.redirect(loginUrl);
         if (token) {
           response.cookies.delete(SESSION_COOKIE_NAME);
@@ -265,27 +240,53 @@ export function middleware(req: NextRequest) {
         return response;
       }
 
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set("x-is-dashboard", "1");
-      return NextResponse.next({
+      if (pathname === "/dashboard") {
+        return NextResponse.next({
+          request: {
+            headers: makeLocalHeaders(true),
+          },
+        });
+      }
+
+      const subpath = pathname.slice("/dashboard".length);
+      if (subpath === "/tech" || subpath.startsWith("/tech/")) {
+        return NextResponse.redirect(new URL(`/dashboard${subpath.replace(/^\/tech/, "/devices")}${search}`, req.url), 301);
+      }
+      if (subpath === "/login" || subpath === "/register") {
+        return NextResponse.redirect(new URL("/dashboard", req.url));
+      }
+
+      return NextResponse.rewrite(new URL(`${subpath}${search}`, req.url), {
         request: {
-          headers: requestHeaders,
+          headers: makeLocalHeaders(true),
         },
       });
     }
 
-    // 5. Root path ("/")
-    if (pathname === "/") {
-      const requestHeaders = new Headers(req.headers);
-      requestHeaders.set("x-is-dashboard", isValidSession ? "1" : "0");
-      return NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
-      });
+    // 3. Unprefixed legacy dashboard paths on localhost -> require auth and canonicalize under /dashboard/*
+    const isLegacyDashboardPath =
+      pathname.startsWith("/projects/") ||
+      DASHBOARD_PATHS.some((p) => p !== "/dashboard" && (pathname === p || pathname.startsWith(p + "/")));
+
+    if (isLegacyDashboardPath) {
+      if (!isValidSession) {
+        const loginUrl = new URL("/login", req.url);
+        loginUrl.searchParams.set("redirect", `/dashboard${pathname}${search}`);
+        const response = NextResponse.redirect(loginUrl);
+        if (token) {
+          response.cookies.delete(SESSION_COOKIE_NAME);
+        }
+        return response;
+      }
+      return NextResponse.redirect(new URL(`/dashboard${pathname}${search}`, req.url));
     }
 
-    return NextResponse.next();
+    // 4. All other normal routes (marketing, docs, tools, API, root "/") remain untouched as public routes
+    return NextResponse.next({
+      request: {
+        headers: makeLocalHeaders(false),
+      },
+    });
   }
 
   // =========================================================================
@@ -382,6 +383,12 @@ export function middleware(req: NextRequest) {
   // =========================================================================
   // BRANCH B: DASHBOARD SUBDOMAIN (isDashboard)
   // =========================================================================
+
+  // Canonicalize /dashboard/* on dashboard subdomain back to root /*
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) {
+    const cleanTarget = pathname === "/dashboard" ? "/" : pathname.slice("/dashboard".length);
+    return NextResponse.redirect(new URL(`${cleanTarget}${search}`, req.url));
+  }
 
   // 1. If visitor navigates to marketing-only routes on dashboard subdomain, redirect to main domain
   if (MARKETING_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
