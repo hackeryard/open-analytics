@@ -1,5 +1,4 @@
-import { connectDB } from "@/lib/mongodb";
-import mongoose from "mongoose";
+import { connectDB, resetDBConnection, isTransientMongoError } from "@/lib/mongodb";
 import PageView from "@/models/PageView";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import Project from "@/models/Project";
@@ -246,19 +245,10 @@ export async function POST(req: Request) {
 
     return corsJsonResponse({ ok: true }, { status: 200 }, req);
   } catch (err: any) {
-    // Detect MongoDB connection errors and attempt a single reconnect + retry
-    const isMongoError =
-      err.name === "MongooseServerSelectionError" ||
-      err.name === "MongoServerSelectionError" ||
-      err.name === "MongoNetworkError" ||
-      err.name === "MongoNotConnectedError" ||
-      err.message?.includes("buffering timed out") ||
-      err.message?.includes("Client must be connected") ||
-      (mongoose.connection && mongoose.connection.readyState !== 1);
-
-    if (isMongoError) {
-      console.error("Open Analytics collect: MongoDB connection error, attempting reconnect...", err.message);
+    if (isTransientMongoError(err)) {
+      console.error("Open Analytics collect: MongoDB connection error, resetting and reconnecting...", err.message);
       try {
+        await resetDBConnection();
         await connectDB();
         // Return a soft 503 so the client SDK knows to retry
         return corsJsonResponse(

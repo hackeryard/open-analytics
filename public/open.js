@@ -150,14 +150,17 @@
         keepalive: true,
         mode: "cors",
       }).then(function(response) {
-        if (response && (response.status === 500 || response.status === 503) && attempt < MAX_RETRIES) {
+        if (response && (response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) && attempt < MAX_RETRIES) {
           // Server is cold/reconnecting -- retry with exponential backoff
           var delay = Math.min(1000 * Math.pow(2, attempt), 8000);
           setTimeout(function() { _sendWithRetry(url, payload, attempt + 1); }, delay);
         }
       }).catch(function() {
-        // Network failure -- try navigator.sendBeacon as last resort
-        if (attempt === 0) {
+        // Network failure -- retry with backoff, or fall back to sendBeacon on final attempt
+        if (attempt < MAX_RETRIES) {
+          var delay = Math.min(1000 * Math.pow(2, attempt), 8000);
+          setTimeout(function() { _sendWithRetry(url, payload, attempt + 1); }, delay);
+        } else {
           _sendBeaconFallback(url, payload);
         }
       });

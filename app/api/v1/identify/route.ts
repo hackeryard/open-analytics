@@ -1,4 +1,4 @@
-import { connectDB } from "@/lib/mongodb";
+import { connectDB, resetDBConnection, isTransientMongoError } from "@/lib/mongodb";
 import PageView from "@/models/PageView";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import { authenticateProjectRequest } from "@/lib/projectAuth";
@@ -52,6 +52,20 @@ export async function POST(req: Request) {
 
     return corsJsonResponse({ ok: true }, { status: 200 }, req);
   } catch (err: any) {
-    return corsJsonResponse({ ok: false, error: err.message }, { status: 500 }, req);
+    if (isTransientMongoError(err)) {
+      console.error("Open Analytics identify: MongoDB connection error, resetting and reconnecting...", err.message);
+      try {
+        await resetDBConnection();
+        await connectDB();
+        return corsJsonResponse(
+          { ok: false, error: "Temporary ingestion delay, please retry", code: "DB_RECONNECTING" },
+          { status: 503 },
+          req
+        );
+      } catch (reconnectErr: any) {
+        console.error("Open Analytics identify: Reconnect also failed:", reconnectErr.message);
+      }
+    }
+    return corsJsonResponse({ ok: false, error: "Internal server error" }, { status: 500 }, req);
   }
 }
