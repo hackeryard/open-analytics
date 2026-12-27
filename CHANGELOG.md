@@ -2,6 +2,18 @@
 
 All notable changes to the Open Analytics platform are documented in this file.
 
+## [3.12.3] - 2026-12-27
+
+### Added
+- **Super Admin User Management Panel (`app/admin/users/page.tsx`, `app/api/admin/users/route.ts`, `app/api/admin/users/[id]/route.ts`, `components/AppShell.tsx`)**:
+  - Built full user directory with search (`name`, `email`), filters (`role`, `plan`, `verified`), KPI summary cards, 1-click verification toggle, user edit modal (profile, role, verification, plan/volume tier/expiry, password reset), and safe project-aware deletion (`?deleteProjects=true`).
+  - Enforced `super_admin` RBAC prior to database connection and blocked self-demotion and self-deletion.
+- **Legal Policy Pages (`app/terms/page.tsx`, `app/privacy-policy/page.tsx`, `app/refund-policy/page.tsx`, `components/public/LegalDocumentLayout.tsx`, `lib/seo/routes.ts`, `middleware.ts`, `components/public/PublicFooter.tsx`)**:
+  - Added `/terms` (Terms & Conditions), `/privacy-policy` (Privacy Policy), and `/refund-policy` (Cancellation & Refund Policy) with sticky TOC navigation, SEO metadata (`50-60ch` titles / `140-160ch` descriptions), JSON-LD schemas, and footer navigation links.
+- **Public Contact Page & Super Admin Contact Inquiries (`app/contact/page.tsx`, `components/public/ContactClientView.tsx`, `models/ContactSubmission.ts`, `app/api/contact/route.ts`, `app/admin/contacts/page.tsx`, `app/api/admin/contacts/route.ts`, `app/api/admin/contacts/[id]/route.ts`)**:
+  - Built `/contact` page with inquiry topic routing, validation, honeypot spam guard, and MongoDB persistence (`ContactSubmission`).
+  - Built Super Admin `/admin/contacts` inbox with search, status/topic filters, 1-click resolve, inspect/triage modal with `mailto:` reply integration, internal admin notes, and deletion.
+
 ## [3.12.2] - 2026-12-27
 
 ### Changed
