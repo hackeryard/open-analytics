@@ -115,6 +115,18 @@ export default function PublicFooter() {
               <li>
                 <Link href="/faq" className="hover:text-white transition-colors">Frequently Asked Questions</Link>
               </li>
+              <li>
+                <Link href="/terms" className="hover:text-white transition-colors">Terms &amp; Conditions</Link>
+              </li>
+              <li>
+                <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</Link>
+              </li>
+              <li>
+                <Link href="/refund-policy" className="hover:text-white transition-colors">Cancellation &amp; Refund</Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-white transition-colors">Contact Support</Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -127,10 +139,14 @@ export default function PublicFooter() {
             <span className="hidden md:inline text-zinc-400">Zero Cookies • Zero IP Storage</span>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+            <Link href="/terms" className="text-zinc-400 hover:text-white transition-colors">Terms</Link>
+            <Link href="/privacy-policy" className="text-zinc-400 hover:text-white transition-colors">Privacy Policy</Link>
+            <Link href="/refund-policy" className="text-zinc-400 hover:text-white transition-colors">Refund Policy</Link>
+            <Link href="/contact" className="text-zinc-400 hover:text-white transition-colors">Contact</Link>
+            <Link href="/privacy" className="text-zinc-400 hover:text-white transition-colors">Privacy Architecture</Link>
             <Link href="/llms.txt" className="text-zinc-400 hover:text-white transition-colors">llms.txt</Link>
             <Link href="/llms-full.txt" className="text-zinc-400 hover:text-white transition-colors">llms-full.txt</Link>
             <Link href="/agents.md" className="text-zinc-400 hover:text-white transition-colors">agents.md</Link>
-            <Link href="/privacy" className="text-zinc-400 hover:text-white transition-colors">Privacy Architecture</Link>
             <Link href="/sitemap.xml" className="text-zinc-400 hover:text-white transition-colors">Sitemap</Link>
           </div>
         </div>

@@ -49,6 +49,7 @@ import {
   Lock,
   ShieldAlert,
   Bell,
+  Mail,
 } from "lucide-react";
 import { usePlatform } from "@/components/PlatformContext";
 import DateRangeNavigator from "@/components/DateRangeNavigator";
@@ -266,6 +267,18 @@ export default function AppShell({
                 href: dashboardHref("/admin/subscriptions"),
                 label: "Subscription Requests",
                 icon: ShieldAlert,
+                badge: "Super Admin",
+              },
+              {
+                href: dashboardHref("/admin/users"),
+                label: "User Management",
+                icon: Users,
+                badge: "Super Admin",
+              },
+              {
+                href: dashboardHref("/admin/contacts"),
+                label: "Contact Inquiries",
+                icon: Mail,
                 badge: "Super Admin",
               },
             ]
